@@ -509,12 +509,40 @@ def usual_font(name):
     return usual[min(usual, key=lambda h: abs(h - height))]
 
 
+def family(name):
+    """beware20aa.dmd: ('beware', 20, 'aa.dmd')"""
+    m = re.match(r'(\D+)(\d+)(.*)', os.path.basename(name.replace('\\', '/')).lower())
+    return (m[1], int(m[2]), m[3]) if m else None
+
+
+def relative(name, folders):
+    """The font of the same family that is the closest in size, if the author published one: it has the same margins."""
+    asked = family(name)
+    if not asked or asked[0].strip('_-') == 'font':  # Font07x5, Font_6x6: not a family
+        return None
+    found = []
+    for d in folders:
+        for f in sorted(os.listdir(d)) if os.path.isdir(d) else ():
+            has = family(f)
+            if has and has[0] == asked[0] and f.lower().endswith('.dmd'):
+                found.append((abs(has[1] - asked[1]), has[2] != asked[2], f, os.path.join(d, f)))
+    return min(found)[3] if found else None
+
+
 def fonts(module):
     named, load = module.font_named, module.Font.load
+
+    def folders(name=''):
+        """Where the fonts of the game may be."""
+        own = [py2rt.resolve(p) for p in getattr(module, 'font_path', ())] + [os.path.dirname(py2rt.resolve(name))]
+        return [d for d in own + [os.path.join(a, 'dmd') for a in py2rt.aliases] if d]
 
     def lenient(self, filename, *a, **k):
         if not os.path.isfile(py2rt.resolve(filename)):
             lacks(filename)
+            other = relative(filename, folders(filename))
+            if other:
+                return load(self, other, *a, **k)
             filename = 'shared/dmd/' + usual_font(filename)
             filename = next((p for p in (os.path.join(d, filename) for d in py2rt.aliases) if os.path.isfile(p)), filename)
         return load(self, filename, *a, **k)
@@ -525,7 +553,8 @@ def fonts(module):
             return named(name, *a, **k)
         except (ValueError, OSError):
             lacks(name)
-            return named(usual_font(name))
+            other = relative(name, folders())
+            return module.Font(other) if other else named(usual_font(name))
     module.font_named = font_named
 
 
