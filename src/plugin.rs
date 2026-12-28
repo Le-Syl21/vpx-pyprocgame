@@ -620,7 +620,7 @@ fn class(prefix: &str, name: &'static CStr, create: Option<unsafe extern "C" fn(
         m.callArgType.iter_mut().zip(args).for_each(|(a, n)| *a = named(n));
         m
     };
-    let all: Vec<_> = [member(c"AddRef", c"int32", &[]), member(c"Release", c"int32", &[])].into_iter().chain(members.iter().map(|(n, k, a, _)| member(n, k, a))).collect();
+    let all: Vec<_> = [member(c"AddRef", c"uint32", &[]), member(c"Release", c"uint32", &[])].into_iter().chain(members.iter().map(|(n, k, a, _)| member(n, k, a))).collect();
     // SAFETY: room for the definition followed by its members; never freed
     let definition = unsafe {
         let d = malloc(size_of::<ScriptClassDef>() + size_of_val(&all[..])).cast::<ScriptClassDef>();

@@ -88,6 +88,7 @@ def main():
         'it gives a ball': 1 in coils,
         'the ball touches something': any(n in switches for n in list(range(41, 47)) + [51, 52, 53, 61, 62]),
         'the flippers move': any(n in coils for n in (45, 46, 47, 48)),
+        'no error in the script': 'OnScriptError' not in text,
         'VPX ends well (%s)' % ended: ended == 0,
     }
     for what, ok in checks.items():
