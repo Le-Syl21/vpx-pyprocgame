@@ -1,0 +1,134 @@
+name: release
+# Builds only for a version (tag), or by hand
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHON: https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3%2B20261215
+  VPX: https://github.com/vpinball/vpinball/releases/download/v10.9.0-7482-60138bc76/VPinballX-10.9.0-7482-60138bc76
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: linux-x64, os: ubuntu-24.04, target: x86_64-unknown-linux-gnu}
+          - {name: linux-arm64, os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu}
+          - {name: windows-x64, os: windows-latest, target: x86_64-pc-windows-msvc}
+          - {name: macos-arm64, os: macos-latest, target: aarch64-apple-darwin}
+          - {name: macos-x64, os: macos-26-intel, target: x86_64-apple-darwin}
+    name: build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '14.0'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: Swatinem/rust-cache@v2
+      - name: Portable Python
+        run: |
+          curl -sSfL "$PYTHON-${{ matrix.target }}-install_only_stripped.tar.gz" | tar xz -C "$RUNNER_TEMP"
+          if [ "$RUNNER_OS" = Windows ]; then P="$RUNNER_TEMP/python/python.exe"; else P="$RUNNER_TEMP/python/bin/python3.15"; fi
+          echo "PY=$P" >> "$GITHUB_ENV"
+      - name: Unit tests
+        env:
+          PYO3_PYTHON: ${{ env.PY }}
+        run: |
+          rustup update stable && rustup default stable
+          D=$(dirname "$PY"); export PATH="$D:$PATH" LD_LIBRARY_PATH="$D/../lib" DYLD_LIBRARY_PATH="$D/../lib" PYTHONHOME=$([ "$RUNNER_OS" = Windows ] && cygpath -w "$D" || dirname "$D")
+          cargo test --release --lib
+      - name: Package
+        run: |
+          "$PY" package.py out
+          sed -n 's/^version = "\(.*\)"/VERSION=\1/p' plugin.cfg >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.name }}
+          path: out
+          if-no-files-found: error
+
+  play:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: linux-x64, os: ubuntu-26.04, vpx: linux-x64-Release.tar.gz}
+          - {name: linux-arm64, os: ubuntu-26.04-arm, vpx: rpi-linux-aarch64-Release.tar.gz}
+          - {name: windows-x64, os: windows-latest, vpx: windows-x64-Release.zip}
+          - {name: macos-arm64, os: macos-latest, vpx: macos-arm64-Release.dmg}
+          - {name: macos-x64, os: macos-26-intel, vpx: macos-x64-Release.dmg}
+    name: play ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: out
+      - name: Visual Pinball
+        run: |
+          mkdir vpx && curl -sSfL "$VPX-${{ matrix.vpx }}" -o vpx.${{ matrix.vpx }}
+          case "$RUNNER_OS" in
+            Linux)
+              tar xzf vpx.*.tar.gz -C vpx
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq xvfb imagemagick mesa-vulkan-drivers libgl1-mesa-dri libegl1 libgles2 libvulkan1 openbox > /dev/null ;;
+            Windows) 7z x -y -ovpx vpx.*.zip > /dev/null ;;
+            macOS)
+              hdiutil attach -quiet -nobrowse -mountpoint "$RUNNER_TEMP/dmg" vpx.*.dmg
+              cp -R "$RUNNER_TEMP"/dmg/*.app vpx/ ;;
+          esac
+          find vpx -maxdepth 4 -iname 'VPinballX*' | head
+      - name: Play
+        run: |
+          case "$RUNNER_OS" in
+            Linux)
+              V=$(find vpx -type f -name 'VPinballX*' -perm -u+x | head -1)
+              export SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=x11
+              xvfb-run -a -s '-screen 0 1280x800x24' bash -c "openbox & sleep 1; python3 tests/vpx.py $V out/pyprocgame played 60" ;;
+            Windows)
+              V=$(find vpx -name 'VPinballX*.exe' | head -1)
+              python tests/vpx.py "$V" out/pyprocgame played 60 ;;
+            macOS)
+              V=$(find vpx -path '*/Contents/MacOS/VPinballX*' | head -1)
+              python3 tests/vpx.py "$V" out/pyprocgame played 60 ;;
+          esac
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: played-${{ matrix.name }}
+          path: |
+            played/*.png
+            played/output.txt
+            played/prefs/vpinball.log
+
+  release:
+    needs: play
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          path: in
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${GITHUB_REF_NAME#v}; mkdir files
+          for n in linux-x64 linux-arm64 windows-x64 macos-arm64 macos-x64; do (cd in/$n && zip -qry "$OLDPWD/files/vpx-pyprocgame-$V-$n.zip" pyprocgame); done
+          (cd examples && zip -qr "$OLDPWD/files/snake-byte-$V.zip" snake-byte)
+          (cd files && sha256sum * > SHA256SUMS)
+          sed -n "/^## $V/,/^## /p" CHANGELOG.md | sed '1d;/^## /d' > notes.md; test -s notes.md
+          gh release create "$GITHUB_REF_NAME" files/* --title "vpx-pyprocgame $V" --notes-file notes.md

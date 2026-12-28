@@ -1,0 +1,30 @@
+[package]
+name = "vpx-pyprocgame"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Visual Pinball X plugin that runs pyprocgame (P-ROC) games in an embedded Python 3"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "py2to3"
+path = "src/bin/py2to3.rs"
+
+[dependencies]
+ab_glyph = "0.2"
+pyo3 = "0.30"
+symphonia = { version = "0.6", default-features = false, features = ["wav", "aiff", "pcm", "adpcm", "mp3", "flac", "ogg", "vorbis"] }
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[[bin]]
+name = "pyrun"
+path = "src/bin/pyrun.rs"
+
+[[bin]]
+name = "simulate"
+path = "src/bin/simulate.rs"

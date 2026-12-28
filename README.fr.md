@@ -1,0 +1,116 @@
+<a href="README.md"><img src=".github/flags/gb.svg" height="16" alt=""> English</a> · <img src=".github/flags/fr.svg" height="16" alt=""> Français
+
+# Les jeux P-ROC dans Visual Pinball X
+
+Depuis 2009, des propriétaires de vrais flippers remplacent leur électronique par une [carte P-ROC](https://www.multimorphic.com/) et réécrivent les règles du jeu sur un ordinateur, en Python. Certains de ces jeux sont célèbres : Cactus Canyon Continued termine la machine que Bally avait laissée inachevée, Judge Dredd a reçu de nouvelles règles et un mode final.
+
+Ce plugin les fait jouer dans Visual Pinball X 10.9, **dans les tables que vous avez déjà, sans toucher à leur script**, sous Windows, Linux et macOS.
+
+![La table d'exemple](docs/snake-byte.webp)
+
+## Pourquoi
+
+On pouvait déjà jouer à ces jeux dans Visual Pinball, mais seulement sous Windows, avec Python 2.7, une dizaine de vieux installateurs à passer dans le bon ordre, et des tables au script modifié. Python 2 est mort depuis 2020 et ces installateurs ne marchent plus sur un Windows récent : la plupart des joueurs ont abandonné.
+
+Ici, il y a un seul dossier à copier. Le plugin contient son propre Python 3.15 et traduit le Python 2 des jeux pendant leur chargement. Les jeux restent tels que leurs auteurs les ont écrits.
+
+## Installation
+
+1. Il faut Visual Pinball X **10.9**.
+2. Téléchargez le fichier de votre système dans les [versions publiées](https://github.com/Le-Syl21/vpx-pyprocgame/releases) et décompressez-le. Vous obtenez un dossier `pyprocgame`.
+3. Placez ce dossier dans le dossier `plugins` des préférences de Visual Pinball :
+
+   | Système | Dossier |
+   |---|---|
+   | Windows | `%AppData%\VPinballX\10.9\plugins` |
+   | Linux | `~/.local/share/VPinballX/10.9/plugins` |
+   | macOS | `~/Library/Application Support/VPinballX/10.9/plugins` |
+
+4. Lancez une table, appuyez sur **F12** → **Plugin Settings** → **P-ROC games**, cochez **Enable**, puis quittez et relancez la table.
+
+Pas de Python à installer, pas de pilote, rien dans le registre.
+
+## Ajouter un jeu à une table
+
+Mettez les fichiers du jeu dans un dossier nommé `pyprocgame`, à côté de la table :
+
+```
+Judge Dredd (Bally 1993)/
+├── Judge Dredd (Bally 1993).vpx
+└── pyprocgame/
+    ├── jd2.py
+    ├── config/
+    └── ...
+```
+
+C'est tout. Au prochain lancement de la table, le plugin prend la place de PinMAME pour cette table seulement : les règles, l'afficheur et le son viennent du jeu P-ROC ; les lampes, les batteurs, le fronton (B2S) et les effets DOF suivent. Pour revenir au jeu d'origine, renommez le dossier.
+
+Si un dossier contient plusieurs tables, utilisez `pyprocgame/<nom du fichier de la table>/` pour chacune.
+
+## Les jeux
+
+Les jeux ne sont pas fournis : ils appartiennent à leurs auteurs, qui les publient gratuitement. Téléchargez-les depuis les liens.
+
+| Jeu | Auteur | Table | État |
+|---|---|---|---|
+| [Cactus Canyon Continued](https://github.com/CarnyPriest/CCCforVP) | Eric Priepke, version Visual Pinball par CarnyPriest | Cactus Canyon (Bally 1998) | joue entièrement |
+| [Judge Dredd: Deadworld Mod 2](https://github.com/clempo2/JD2-pyprocgame) | clempo2, d'après le jeu de Gerry Stellenberg | Judge Dredd (Bally 1993) | joue entièrement |
+| [le même avec SkeletonGame](https://github.com/clempo2/JD2-SkeletonGame) | clempo2 | Judge Dredd (Bally 1993) | joue entièrement |
+| [Judge Dredd](https://github.com/preble/JD-pyprocgame) | Gerry Stellenberg, Adam Preble | Judge Dredd (Bally 1993) | joue entièrement |
+| [F-14 2.0](https://github.com/Snux/F14-P-ROC) | Mark Sunnucks | F-14 Tomcat (Williams 1987) | joue, fichiers manquants (sons) |
+| [Whirlwind V2](https://github.com/mypinballs/whirlwind) | Jim Askey (myPinballs) | Whirlwind (Williams 1990) | joue, fichiers manquants (sons) |
+| [Earthshaker Aftershock](https://github.com/scottdanesi/earthshaker-aftershock) | Scott Danesi | Earthshaker (Williams 1989) | joue, fichiers manquants (sons) |
+| [Grand Lizard](https://github.com/kneissl/GrandLizard) | kneissl | Grand Lizard (Williams 1986) | joue |
+| [Creature](https://github.com/preble/creature) | Adam Preble | Creature from the Black Lagoon (Bally 1992) | joue ; une première ébauche, avec peu de règles |
+| [T2 (exemple de SkeletonGame)](https://github.com/mjocean/T2Game) | Michael Ocean | Terminator 2 (Williams 1991) | joue ; un exemple, fichiers manquants |
+
+Pas jouables pour l'instant : Iron Man HD, Pin-Bot, The Addams Family, F-14 Second Sortie et les deux Indiana Jones. Leur version publiée est incomplète : il manque des modules entiers, ou une version privée de la bibliothèque. Si vous êtes l'auteur de l'un d'eux, [écrivez-nous](https://github.com/Le-Syl21/vpx-pyprocgame/issues) : le reste est prêt.
+
+« Fichiers manquants » veut dire que l'auteur n'a pas publié certains sons, images ou polices, le plus souvent parce qu'il n'en avait pas le droit. Le plugin les remplace (silence, image noire, police la plus proche) et le jeu continue. Leurs noms sont dans le journal de Visual Pinball.
+
+## Écrire ou modifier un jeu
+
+Vous pouvez écrire vos règles **directement en Python 3**. Le plugin regarde chaque fichier et reconnaît tout seul sa version : on peut modifier un jeu en Python 2 avec des fichiers en Python 3, un par un.
+
+**L'exemple.** [`examples/snake-byte`](examples/snake-byte) est une petite table avec un jeu complet, en 250 lignes de Python 3 commentées : mode d'attente, trois billes, bille sauvée, lettres à épeler, jackpot, bonus, jusqu'à quatre joueurs. Copiez-le et partez de là.
+
+**Les jeux existants, en Python 3.** Chaque jeu auquel vous jouez est aussi laissé en Python 3 lisible, commentaires compris, dans le dossier des préférences de Visual Pinball (celui qui contient `plugins`) :
+
+```
+pyprocgame/python3/<nom du jeu>/
+```
+
+Prenez-y un fichier, modifiez-le, et mettez-le à la place de l'original dans le dossier `pyprocgame` de la table. Ces fichiers commencent par la ligne `# vpx-pyprocgame: Python 3 syntax, Python 2 behaviour` : elle dit au plugin que les divisions, les textes, etc. doivent continuer à se comporter comme l'auteur l'avait prévu. Gardez-la dans les fichiers que vous tirez d'un ancien jeu ; ne la mettez pas dans ceux que vous écrivez.
+
+**Ce qu'un jeu peut utiliser** : [pyprocgame](https://pyprocgame.pindev.org) et [SkeletonGame](http://mjocean.github.io/PyProcGameHD-SkeletonGame/) sont dans le plugin, avec les modules standards de Python, PyYAML et Pillow. Un jeu qui a son propre dossier `procgame` utilise le sien.
+
+**Le câblage.** Tables et jeux sont en général d'accord, car les deux utilisent les numéros du manuel de la machine. Quand un jeu est câblé autrement, un petit fichier fait la correspondance : voir [`wiring`](wiring/README.md).
+
+**En cas de problème**, les erreurs du jeu sont dans le journal de Visual Pinball (`vpinball.log`), avec la ligne du fichier. Lancez Visual Pinball avec la variable d'environnement `PYPROCGAME_TRACE=1` pour voir chaque contact et chaque bobine.
+
+## Comment ça marche
+
+| | |
+|---|---|
+| **Rust** | tout ce qui doit être rapide ou qui touche à Visual Pinball : les contacts et les bobines, l'afficheur, les segments, le mélange des sons, les moteurs, et la conversion de la syntaxe de Python 2 |
+| **Python 3** | les règles des jeux, inchangées, et les aspects de Python 2 qui se comportaient autrement |
+
+La conversion a été vérifiée sur tous les jeux P-ROC que nous avons trouvés : 31 projets, 1 642 fichiers, 695 000 lignes. Tous deviennent du Python 3 valide, en moins de deux secondes ; la structure du code a été comparée à ce que lit le vrai Python 2.7. Elle existe aussi en programme séparé : `cargo run --release --bin py2to3 DOSSIER SORTIE`.
+
+## Compiler
+
+Avec Rust et un [Python 3.15 portable](https://github.com/astral-sh/python-build-standalone) :
+
+```
+chemin/vers/python package.py out
+```
+
+`tests/vpx.py` joue la table d'exemple dans le vrai Visual Pinball, avec un programme qui appuie sur les touches.
+
+## Licences
+
+Le plugin est sous licence [GPL 3](LICENSE) ou suivante. pyprocgame (Adam Preble, Gerry Stellenberg) et SkeletonGame (Michael Ocean) sont sous licence MIT : voir [`framework`](framework/README.md). Les jeux ont leurs propres licences.
+
+## Merci
+
+À Adam Preble et Gerry Stellenberg pour pyprocgame et la P-ROC, à Michael Ocean pour SkeletonGame et le premier pont vers Visual Pinball, aux auteurs des jeux, à ceux qui ont fait les tables, et à l'équipe de Visual Pinball pour les plugins.

@@ -1,0 +1,5 @@
+# F-14 Tomcat by Snux (https://github.com/Snux/F14-P-ROC): the coils 1 to 8 and 9 to 16 are the other way round
+file: F14.py
+numbering: plain
+relay: C06
+coils: {1: C09, 2: C10, 3: C11, 4: C12, 5: C13, 6: C14, 7: C15, 8: C16, 9: C01, 10: C02, 11: C03, 12: C04, 13: C05, 14: C06, 15: C07, 16: C08}

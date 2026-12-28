@@ -1,0 +1,61 @@
+# What is wired on the machine: a name for each switch, coil and lamp, with its number on the board.
+# The table uses the same numbers. This machine has a Williams WPC board: S24 is column 2, row 4 of the switches.
+PRGame:
+    machineType: wpc
+    numBalls: 3
+PRFlippers:
+    - flipperLwR
+    - flipperLwL
+PRBumpers:
+    - bumperL
+    - bumperR
+    - bumperM
+    - slingL
+    - slingR
+PRSwitches:
+    flipperLwR: {number: SF2}
+    flipperLwL: {number: SF4}
+    startButton: {number: S13}
+    tilt: {number: S14}
+    shooterLane: {number: S25}
+    trough1: {number: S31}
+    trough2: {number: S32}
+    trough3: {number: S33}
+    hole: {number: S36}
+    topLane: {number: S37}
+    targetP: {number: S41, tags: letter}
+    targetY: {number: S42, tags: letter}
+    targetT: {number: S43, tags: letter}
+    targetH: {number: S44, tags: letter}
+    targetO: {number: S45, tags: letter}
+    targetN: {number: S46, tags: letter}
+    bumperL: {number: S51}
+    bumperR: {number: S52}
+    bumperM: {number: S53}
+    slingL: {number: S61}
+    slingR: {number: S62}
+PRCoils:
+    flipperLwRMain: {number: FLRM}
+    flipperLwRHold: {number: FLRH}
+    flipperLwLMain: {number: FLLM}
+    flipperLwLHold: {number: FLLH}
+    trough: {number: C01, pulseTime: 40}
+    hole: {number: C02, pulseTime: 40}
+    knocker: {number: C07, pulseTime: 40}
+    bumperL: {number: C09, pulseTime: 20}
+    bumperR: {number: C10, pulseTime: 20}
+    bumperM: {number: C11, pulseTime: 20}
+    slingL: {number: C12, pulseTime: 20}
+    slingR: {number: C13, pulseTime: 20}
+    flasher: {number: C17, pulseTime: 60}
+PRLamps:
+    targetP: {number: L11}
+    targetY: {number: L12}
+    targetT: {number: L13}
+    targetH: {number: L14}
+    targetO: {number: L15}
+    targetN: {number: L16}
+    shootAgain: {number: L17}
+    hole: {number: L18}
+    startButton: {number: L88}
+    gi01: {number: G01}

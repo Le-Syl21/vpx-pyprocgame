@@ -1,0 +1,19 @@
+MsgPluginAPI 104 24 64 72 88 96
+MsgSettingDef 72 28 32 48
+VPXPluginAPI 0 8 16 96 112
+VPXRenderContext2D 56 16 32 1 8 10
+AncillaryRendererDef 40 32
+GetAncillaryRendererMsg 24 8 16 2 0 1
+ScriptArrayDef 80 16 32 36
+ScriptVariant 16
+ScriptClassMemberDef 304 32 40 296
+ScriptClassDef 32 16 24 32
+ScriptablePluginAPI 88 32 72
+ControllerDef 16 8
+GetDisplaySrcMsg 16 4 8
+DisplaySrcId 72 16 24 32 48 64
+StateDef 56 16 20 32 40 9
+StateSrcId 40 8 24 32
+SegSrcId 168 8 20 24 152 160 7
+AudioSrcId 40 16 32
+AudioUpdateMsg 48 16 24 32 40
