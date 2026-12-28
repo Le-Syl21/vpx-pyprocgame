@@ -28,7 +28,7 @@ pub struct Limits {
 }
 impl Default for Limits {
     fn default() -> Self {
-        Self { memory: 512 << 20, disk: 256 << 20 }
+        Self { memory: 256 << 20, disk: 256 << 20 }
     }
 }
 

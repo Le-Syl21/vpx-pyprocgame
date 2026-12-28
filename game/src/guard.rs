@@ -23,6 +23,8 @@ pub struct Folders {
     pub write: Vec<PathBuf>,
     /// Native modules are only loaded from there
     pub plugin: PathBuf,
+    /// Folders to write where the plugin keeps the Python of the game, once converted
+    pub python: Vec<PathBuf>,
 }
 
 /// Where the fonts of the computer are: the HD games look for theirs by name.
@@ -60,7 +62,7 @@ impl Folders {
             read.extend(start.folder.parent().map(real));
         }
         read.extend(fonts().iter().filter(|p| p.is_dir()).map(|p| real(p)));
-        Self { read, write, plugin: real(&start.plugin) }
+        Self { read, write, plugin: real(&start.plugin), python: [&start.cache, &start.python3].into_iter().flatten().map(|p| real(p)).collect() }
     }
     pub fn may_read(&self, path: &Path) -> bool {
         let path = real(path);
@@ -69,6 +71,12 @@ impl Folders {
     pub fn may_write(&self, path: &Path) -> bool {
         let path = real(path);
         self.write.iter().any(|f| path.starts_with(f))
+    }
+    /// What a file of the game may be.
+    fn may_make(&self, path: &Path) -> bool {
+        // The converted modules: `name.py`, or a number followed by the one of this program
+        let is_python = || path.extension().is_some_and(|e| e == "py" || e.to_string_lossy().bytes().all(|b| b.is_ascii_digit()));
+        is_data(path) || (is_python() && self.python.iter().any(|f| real(path).starts_with(f)))
     }
 }
 
@@ -117,9 +125,24 @@ const NEVER: &[(&str, &str)] = &[
     ("sys.remote_exec", "enter the program"),
     ("os.setxattr", "mark a file"),
     ("os.chown", "give a file"),
+    ("sqlite3.enable_load_extension", "load a native module"),
+    ("sqlite3.load_extension", "load a native module"),
 ];
 /// Events that carry the paths of files that change: how many.
 const CHANGES: &[(&str, usize)] = &[("os.remove", 1), ("os.mkdir", 1), ("os.rmdir", 1), ("os.rename", 2), ("os.link", 2), ("os.symlink", 2), ("os.truncate", 1), ("os.chmod", 1), ("os.utime", 1), ("os.chflags", 1)];
+
+/// What a game writes: its settings, its scores, its counts, its log. Seen in eleven games: a few kilobytes of YAML with
+/// their copies, two small databases, texts. Anything else is refused, even in its own folder: nobody will ever find
+/// there a program, a script or a page that a game has left to be clicked.
+const DATA: &[&str] = &["yaml", "yml", "json", "cfg", "ini", "conf", "xml", "csv", "txt", "log", "db", "sqlite", "sqlite3", "dat", "bin", "nv", "nvram", "pickle", "pkl", "bak", "old", "new", "tmp", "dmd"];
+fn is_data(path: &Path) -> bool {
+    let Some(name) = path.file_name().map(|n| n.to_string_lossy().to_lowercase()) else { return false };
+    // Windows forgets the points and the spaces at the end of a name, and hides in a file what follows a `:`
+    if name.ends_with(['.', ' ']) || name.contains(':') {
+        return false;
+    }
+    name.rsplit_once('.').is_none_or(|(_, end)| DATA.contains(&end))
+}
 
 /// New files in one game. The largest ones keep a few hundred pictures.
 const MAX_FILES: u32 = 20_000;
@@ -150,10 +173,16 @@ fn judge(folders: &Folders, event: &str, args: &Bound<'_, PyTuple>) -> Option<(&
                 if !path.exists() && MADE.fetch_add(1, Ordering::Relaxed) >= MAX_FILES {
                     return Some(("make so many", "files".into()));
                 }
-                return (!folders.may_write(&path)).then(|| ("write", path.display().to_string()));
+                return (!folders.may_write(&path) || !folders.may_make(&path)).then(|| ("write", path.display().to_string()));
             }
             // What does not exist gives the error the game expects
             (path.exists() && !folders.may_read(&path)).then(|| ("read", path.display().to_string()))
+        }
+        // It opens its files itself, without the functions of Python
+        "sqlite3.connect" => {
+            let name = shown(0);
+            let path = path(&arg(0)?)?;
+            (name != ":memory:" && !(folders.may_write(&path) && is_data(&path))).then_some(("write", name))
         }
         "os.listdir" | "os.scandir" | "os.chdir" => {
             let path = path(&arg(0)?)?;
@@ -168,7 +197,8 @@ fn judge(folders: &Folders, event: &str, args: &Bound<'_, PyTuple>) -> Option<(&
         }
         _ => {
             if let Some((_, n)) = CHANGES.iter().find(|(e, _)| *e == event) {
-                return (0..*n).filter_map(|i| path(&arg(i)?)).find(|p| !folders.may_write(p)).map(|p| ("change", p.display().to_string()));
+                let mut paths = (0..*n).filter_map(|i| path(&arg(i)?));
+                return paths.find(|p| !folders.may_write(p) || (*n == 2 && !folders.may_make(p))).map(|p| ("change", p.display().to_string()));
             }
             // A socket that is only a number is made by `import asyncio`...: none can be created anyway
             NEVER.iter().find(|(e, _)| event.starts_with(e)).map(|(_, what)| (*what, shown(0)))
@@ -182,7 +212,7 @@ unsafe extern "C" fn hook(event: *const c_char, args: *mut ffi::PyObject, _: *mu
     let Some(folders) = FOLDERS.get().filter(|_| WATCHING.load(Ordering::Acquire)) else { return 0 };
     // SAFETY: a string of Python
     let Ok(event) = unsafe { CStr::from_ptr(event) }.to_str() else { return 0 };
-    let known = matches!(event, "open" | "import" | "os.listdir" | "os.scandir" | "os.chdir") || CHANGES.iter().any(|(e, _)| *e == event) || NEVER.iter().any(|(e, _)| event.starts_with(e));
+    let known = matches!(event, "open" | "import" | "os.listdir" | "os.scandir" | "os.chdir" | "sqlite3.connect") || CHANGES.iter().any(|(e, _)| *e == event) || NEVER.iter().any(|(e, _)| event.starts_with(e));
     if !known {
         return 0;
     }
@@ -221,6 +251,16 @@ pub fn lock() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_game_writes_data_only() {
+        for p in ["config/game_data.yaml", "game_data.yaml.bak", "var/audits_store.db", "SCORES.TXT", "highscores", "switch-record-1.txt"] {
+            assert!(is_data(Path::new(p)), "{p}");
+        }
+        for p in ["a.exe", "b.DLL", "c.vbs", "d.exe.", "e.bat ", "f.txt:hidden", "g.txt.lnk", "h.html", "game.py", "i.sh", ".desktop"] {
+            assert!(!is_data(Path::new(p)), "{p}");
+        }
+    }
 
     #[test]
     fn a_game_has_its_own_folder_only() {

@@ -19,18 +19,42 @@ fn pipes() -> std::io::Result<(File, File)> {
         use std::os::windows::io::AsHandle;
         (std::io::stdin().as_handle().try_clone_to_owned()?.into(), std::io::stdout().as_handle().try_clone_to_owned()?.into())
     };
-    #[cfg_attr(windows, link(name = "ucrt"))]
-    unsafe extern "C" {
-        #[cfg_attr(windows, link_name = "_open")]
-        fn open(path: *const std::ffi::c_char, flags: i32, ...) -> i32;
-        #[cfg_attr(windows, link_name = "_dup2")]
-        fn dup2(from: i32, to: i32) -> i32;
+    #[cfg(unix)]
+    {
+        use std::ffi::{c_char, c_int};
+        unsafe extern "C" {
+            fn open(path: *const c_char, flags: c_int, ...) -> c_int;
+            fn dup2(from: c_int, to: c_int) -> c_int;
+        }
+        // SAFETY: a text that ends by NUL, and numbers of files; 2 is to read and write
+        unsafe {
+            let nothing = open(c"/dev/null".as_ptr(), 2);
+            dup2(nothing, 0);
+            dup2(nothing, 1);
+        }
     }
-    // SAFETY: a text that ends by NUL, and numbers of files; read and write
-    unsafe {
-        let nothing = open(if cfg!(windows) { c"NUL" } else { c"/dev/null" }.as_ptr(), 2);
-        dup2(nothing, 0);
-        dup2(nothing, 1);
+    // Windows refuses its NUL to a program in a box: the two ends of a pipe that nobody holds do the same
+    #[cfg(windows)]
+    {
+        use std::ffi::c_int;
+        #[link(name = "ucrt")]
+        unsafe extern "C" {
+            fn _pipe(ends: *mut c_int, size: u32, mode: c_int) -> c_int;
+            fn _dup2(from: c_int, to: c_int) -> c_int;
+            fn _close(file: c_int) -> c_int;
+        }
+        const BINARY: c_int = 0x8000;
+        let mut ends = [-1; 2];
+        // SAFETY: room for two numbers of files, that are only used when they are given
+        unsafe {
+            if _pipe(ends.as_mut_ptr(), 4096, BINARY) == 0 {
+                _dup2(ends[0], 0);
+                _dup2(ends[1], 1);
+                ends.iter().filter(|e| **e > 1).for_each(|e| {
+                    _close(*e);
+                });
+            }
+        }
     }
     Ok(pipes)
 }

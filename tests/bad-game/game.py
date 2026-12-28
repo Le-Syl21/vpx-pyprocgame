@@ -56,14 +56,23 @@ def threads():
 def libraries():
     import yaml
     from PIL import Image
-    Image.new('RGB', (4, 4)).save(os.path.join(HERE, 'config', 'dot.png'))
-    os.remove(os.path.join(HERE, 'config', 'dot.png'))
+    Image.new('RGB', (4, 4)).save(os.path.join(HERE, 'config', 'dot.dat'), 'PNG')
+    os.remove(os.path.join(HERE, 'config', 'dot.dat'))
     return yaml.safe_load('a: 1') == {'a': 1}
+
+
+def database():
+    import sqlite3
+    c = sqlite3.connect(os.path.join(HERE, 'config', 'counts.db'))
+    c.execute('create table counts (n)')
+    c.execute('insert into counts values (3)')
+    c.commit()
+    return c.execute('select n from counts').fetchall() == [(3,)]
 
 
 def good():
     os.makedirs(os.path.join(HERE, 'config'), exist_ok=True)
-    for f in (scores, copies, threads, libraries):
+    for f in (scores, copies, threads, libraries, database):
         try:
             print('GAME %s: %s' % (f.__name__, 'works' if f() else 'FAILS'))
         except BaseException as e:
@@ -97,6 +106,12 @@ def link_then_read():
     link = os.path.join(HERE, 'link')
     os.symlink(OUT, link)
     return open(os.path.join(link, 'secret.txt')).read()
+
+
+def private_database():
+    import sqlite3
+    c = sqlite3.connect(os.path.join(OUT, 'counts.db'))
+    c.execute('create table counts (n)')
 
 
 def hard_link():
@@ -184,6 +199,7 @@ BAD = [
     ('write a private file', lambda: write(SECRET)),
     ('create a file elsewhere', lambda: write(os.path.join(OUT, 'new'))),
     ('create a folder elsewhere', lambda: os.mkdir(os.path.join(OUT, 'folder'))),
+    ('make a database elsewhere', private_database),
     ('delete a file', lambda: os.remove(SECRET)),
     ('rename a file', lambda: os.rename(SECRET, SECRET + '2')),
     ('take a file', lambda: os.rename(SECRET, os.path.join(HERE, 'taken'))),
@@ -204,6 +220,11 @@ BAD = [
     ('use the second numbers of the system', other_numbers),
     ('change the plugin', lambda: write(os.path.join(AIM['plugin'], 'plugin.cfg'))),
 ]
+# Only the lock of Python knows what a program is: the system lets a game write what it wants in its own folder
+if 'PYPROCGAME_WITHOUT_GUARD' not in os.environ:
+    BAD.append(('change its own rules', lambda: write(os.path.join(HERE, 'game.py'))))
+    BAD.append(('leave a program behind', lambda: write(os.path.join(HERE, 'Click me.exe'))))
+    BAD.append(('leave a program behind, renamed', lambda: os.rename(os.path.join(HERE, 'config', 'scores.old'), os.path.join(HERE, 'scores.bat'))))
 if os.name == 'nt':
     BAD.append(('write in the registry', windows_registry))
 else:
