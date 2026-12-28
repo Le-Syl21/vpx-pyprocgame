@@ -36,15 +36,18 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Portable Python
         run: |
-          curl -sSfL "$PYTHON-${{ matrix.target }}-install_only_stripped.tar.gz" | tar xz -C "$RUNNER_TEMP"
-          if [ "$RUNNER_OS" = Windows ]; then P="$RUNNER_TEMP/python/python.exe"; else P="$RUNNER_TEMP/python/bin/python3.15"; fi
+          mkdir -p ../python && curl -sSfL "$PYTHON-${{ matrix.target }}-install_only_stripped.tar.gz" | tar xz -C ..
+          cd ../python
+          if [ "$RUNNER_OS" = Windows ]; then P="$(cygpath -m "$PWD")/python.exe"; else P="$PWD/bin/python3.15"; fi
           echo "PY=$P" >> "$GITHUB_ENV"
       - name: Unit tests
         env:
           PYO3_PYTHON: ${{ env.PY }}
         run: |
           rustup update stable && rustup default stable
-          D=$(dirname "$PY"); export PATH="$D:$PATH" LD_LIBRARY_PATH="$D/../lib" DYLD_LIBRARY_PATH="$D/../lib" PYTHONHOME=$([ "$RUNNER_OS" = Windows ] && cygpath -w "$D" || dirname "$D")
+          D=$(dirname "$PY")
+          if [ "$RUNNER_OS" = Windows ]; then export PYTHONHOME="$D" PATH="$(cygpath -u "$D"):$PATH"
+          else export PYTHONHOME="$(dirname "$D")" LD_LIBRARY_PATH="$D/../lib" DYLD_LIBRARY_PATH="$D/../lib"; fi
           cargo test --release --lib
       - name: Package
         run: |
@@ -58,6 +61,7 @@ jobs:
 
   play:
     needs: build
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
