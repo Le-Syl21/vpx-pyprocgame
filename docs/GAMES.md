@@ -7,8 +7,8 @@ In every case: make a folder for the table, with the table and its backglass, an
 | Game | Table | What to put in `pyprocgame` |
 |---|---|---|
 | Cactus Canyon Continued | Cactus Canyon Continued, or Cactus Canyon (Bally 1998) | 1. [CCCforVP](https://github.com/CarnyPriest/CCCforVP)<br>2. from the [page of the author](http://soldmy.org/pin/ccc/index.php?title=Main_Page), the pictures ([ccc_dmd_20190629.zip](http://soldmy.org/pin/ccc/files/ccc_dmd_20190629.zip)) and the sounds ([ccc_sounds_20190629.zip](http://soldmy.org/pin/ccc/files/ccc_sounds_20190629.zip)), unpacked over it (they give the folders `dmd` and `sounds`) |
-| Judge Dredd: Deadworld Mod 2 | Judge Dredd (Bally 1993) | 1. [JD2-pyprocgame](https://github.com/clempo2/JD2-pyprocgame)<br>2. the two archives of [JD2-pyprocgame-media](https://github.com/clempo2/JD2-pyprocgame-media), unpacked over it (they fill the folder `assets`) |
-| Judge Dredd: Deadworld Mod 2, SkeletonGame version | the same | 1. [JD2-SkeletonGame](https://github.com/clempo2/JD2-SkeletonGame)<br>2. the same two archives<br>3. the folder `procgame` of [SkeletonGameDMD](https://github.com/clempo2/SkeletonGameDMD) |
+| JD2 (Judge Dredd) | Judge Dredd (Bally 1993) | 1. [JD2-pyprocgame](https://github.com/clempo2/JD2-pyprocgame)<br>2. the two archives of [JD2-pyprocgame-media](https://github.com/clempo2/JD2-pyprocgame-media), unpacked over it (they fill the folder `assets`) |
+| JD2 (Judge Dredd), SkeletonGame version | the same | 1. [JD2-SkeletonGame](https://github.com/clempo2/JD2-SkeletonGame)<br>2. the same two archives<br>3. the folder `procgame` of [SkeletonGameDMD](https://github.com/clempo2/SkeletonGameDMD) |
 | Judge Dredd | the same | [JD-pyprocgame](https://github.com/preble/JD-pyprocgame), then unpack its two archives `jd_media_02a.tar.gz` and `jd_media_02b.tar.gz` in the same folder |
 | F-14 2.0 | F-14 Tomcat (Williams 1987) | [F14-P-ROC](https://github.com/Snux/F14-P-ROC) |
 | Whirlwind V2 | Whirlwind (Williams 1990) | 1. [whirlwind](https://github.com/mypinballs/whirlwind)<br>2. [scoredisplay](https://github.com/mypinballs/scoredisplay), in a folder named `scoredisplay` |

@@ -529,6 +529,15 @@ def relative(name, folders):
     return min(found)[3] if found else None
 
 
+def raise_text(font, asked, found):
+    """A font of the same family but bigger: its letters are lower in their cells, and would touch the bottom of the display."""
+    up, cell = family(found)[1] - family(asked)[1], font.char_size
+    if up > 0 and not any(font.bitmap.get_dot(x, line * cell + y) for line in range(10) for y in range(up) for x in range(10 * cell)):
+        draw = font.draw
+        font.draw = lambda frame, text, x, y, *a, **k: draw(frame, text, x, y - up, *a, **k)
+    return font
+
+
 def fonts(module):
     named, load = module.font_named, module.Font.load
 
@@ -542,7 +551,9 @@ def fonts(module):
             lacks(filename)
             other = relative(filename, folders(filename))
             if other:
-                return load(self, other, *a, **k)
+                r = load(self, other, *a, **k)
+                raise_text(self, filename, other)
+                return r
             filename = 'shared/dmd/' + usual_font(filename)
             filename = next((p for p in (os.path.join(d, filename) for d in py2rt.aliases) if os.path.isfile(p)), filename)
         return load(self, filename, *a, **k)
@@ -554,7 +565,7 @@ def fonts(module):
         except (ValueError, OSError):
             lacks(name)
             other = relative(name, folders())
-            return module.Font(other) if other else named(usual_font(name))
+            return raise_text(module.Font(other), name, other) if other else named(usual_font(name))
     module.font_named = font_named
 
 

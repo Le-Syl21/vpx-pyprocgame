@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Not here: Cactus Canyon Continued, that cannot start without its pictures (400 MB on the site of its author)
 GAMES = {
     'judge-dredd': ('preble/JD-pyprocgame',),
-    'judge-dredd-deadworld': ('clempo2/JD2-pyprocgame',),
+    'jd2': ('clempo2/JD2-pyprocgame',),
     'judge-dredd-skeletongame': ('clempo2/JD2-SkeletonGame', 'clempo2/SkeletonGameDMD', 'procgame', 'procgame'),
     'f-14': ('Snux/F14-P-ROC',),
     'whirlwind': ('mypinballs/whirlwind', 'mypinballs/scoredisplay', '.', 'scoredisplay'),

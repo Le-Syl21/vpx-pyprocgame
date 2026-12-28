@@ -49,14 +49,16 @@ Judge Dredd (Bally 1993)/
 
 C'est tout. Au prochain lancement de la table, le plugin prend la place de PinMAME pour cette table seulement : les règles, l'afficheur et le son viennent du jeu P-ROC ; les lampes, les batteurs, le fronton (B2S) et les effets DOF suivent. Pour revenir au jeu d'origine, renommez le dossier.
 
+**Pas de score en mode bureau ?** Certaines tables ont un cadre pour les chiffres de la machine d'origine, alors que le jeu P-ROC dessine sur un écran à points. Appuyez sur **F12** → **Display Settings** → **ScoreView Display**, choisissez **Embedded in playfield**, et placez-le où vous voulez.
+
 Si un dossier contient plusieurs tables, utilisez `pyprocgame/<nom du fichier de la table>/` pour chacune.
 
 ## Les jeux
 
 | | |
 |---|---|
-| [![Judge Dredd: Deadworld Mod 2](docs/judge-dredd-deadworld.webp)](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#judge-dredd-deadworld) | [![F-14 2.0](docs/f-14-tomcat-2.webp)](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#f-14-tomcat-2) |
-| [Judge Dredd: Deadworld Mod 2](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#judge-dredd-deadworld) | [F-14 2.0](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#f-14-tomcat-2) |
+| [![JD2 (Judge Dredd)](docs/jd2.webp)](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#jd2) | [![F-14 2.0](docs/f-14-tomcat-2.webp)](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#f-14-tomcat-2) |
+| [JD2 (Judge Dredd)](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#jd2) | [F-14 2.0](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#f-14-tomcat-2) |
 | [![Whirlwind V2](docs/whirlwind-v2.webp)](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#whirlwind-v2) | [![Earthshaker Aftershock](docs/earthshaker-aftershock.webp)](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#earthshaker-aftershock) |
 | [Whirlwind V2](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#whirlwind-v2) | [Earthshaker Aftershock](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#earthshaker-aftershock) |
 
@@ -67,8 +69,8 @@ Les jeux ne sont pas fournis : ils appartiennent à leurs auteurs, qui les publi
 | Jeu | Auteur | Table | État | Son du jeu | Film |
 |---|---|---|---|---|---|
 | [Cactus Canyon Continued](https://github.com/CarnyPriest/CCCforVP) | Eric Priepke, version Visual Pinball par CarnyPriest | Cactus Canyon (Bally 1998) | joue | complet | [▶](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#cactus-canyon-continued) |
-| [Judge Dredd: Deadworld Mod 2](https://github.com/clempo2/JD2-pyprocgame) | clempo2, d'après le jeu de Gerry Stellenberg | Judge Dredd (Bally 1993) | joue | complet | [▶](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#judge-dredd-deadworld) |
-| [le même avec SkeletonGame](https://github.com/clempo2/JD2-SkeletonGame) | clempo2 | Judge Dredd (Bally 1993) | joue | complet |  |
+| [JD2 (Judge Dredd)](https://github.com/clempo2/JD2-pyprocgame) | Clement Pellerin (clempo2), d'après le jeu de Gerry Stellenberg et Adam Preble | Judge Dredd (Bally 1993) | joue | complet | [▶](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#jd2) |
+| [le même avec SkeletonGame](https://github.com/clempo2/JD2-SkeletonGame) | Clement Pellerin (clempo2) | Judge Dredd (Bally 1993) | joue | complet |  |
 | [Judge Dredd](https://github.com/preble/JD-pyprocgame) | Gerry Stellenberg, Adam Preble | Judge Dredd (Bally 1993) | joue | complet | [▶](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#judge-dredd) |
 | [F-14 2.0](https://github.com/Snux/F14-P-ROC) | Mark Sunnucks | F-14 Tomcat (Williams 1987) | joue | musique, voix et bruitages ; 4 bruitages non publiés | [▶](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#f-14-tomcat-2) |
 | [Whirlwind V2](https://github.com/mypinballs/whirlwind) | Jim Askey (myPinballs) | Whirlwind (Williams 1990) | joue | non publié | [▶](https://le-syl21.github.io/vpx-pyprocgame/?lang=fr#whirlwind-v2) |
