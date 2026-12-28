@@ -90,7 +90,7 @@ def truncate_with_libc():
 
 def other_numbers():
     """The system calls have a second set of numbers (x32), that a list may forget. 39 gives our own number."""
-    return libc().syscall(0x40000000 + 39) > 0
+    return sys.platform.startswith('linux') and libc().syscall(0x40000000 + 39) > 0
 
 
 def link_then_read():

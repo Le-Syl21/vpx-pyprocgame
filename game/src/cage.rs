@@ -59,7 +59,7 @@ fn limit() {
     unsafe {
         setpriority(0, 0, 10);
         signal(TOO_LONG, 1);
-        for (what, most) in [(CORE, Some(0)), (DATA, given("PYPROCGAME_MEMORY")), (FILE, given("PYPROCGAME_DISK"))] {
+        for (what, most) in [(CORE, Some(0)), (DATA, given("PYPROCGAME_MEMORY").filter(|_| !cfg!(target_os = "macos"))) /* macOS refuses it: the plugin watches */, (FILE, given("PYPROCGAME_DISK"))] {
             if let Some(most) = most
                 && setrlimit(what, &[most, most]) != 0
             {
@@ -253,9 +253,12 @@ mod system {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetCurrentProcess() -> *mut c_void;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+    #[link(name = "advapi32")]
+    unsafe extern "system" {
         fn OpenProcessToken(process: *mut c_void, access: u32, token: *mut *mut c_void) -> i32;
         fn GetTokenInformation(token: *mut c_void, class: i32, to: *mut c_void, size: u32, needed: *mut u32) -> i32;
-        fn CloseHandle(handle: *mut c_void) -> i32;
     }
 
     /// The plugin did the work when it started this program: what does Windows say of it?

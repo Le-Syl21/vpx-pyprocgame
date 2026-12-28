@@ -147,6 +147,12 @@ mod system {
             let _ = std::fs::set_permissions(&order.program, PermissionsExt::from_mode(rights.mode() | 0o755));
         }
         let mut child = Command::new(&order.program).env_clear().envs(variables).current_dir(&order.folder).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+        // See survive_closed_pipes: macOS warns the whole program and not only the thread that writes
+        #[cfg(target_os = "macos")]
+        if let Some(input) = &child.stdin {
+            // SAFETY: a file of ours
+            unsafe { libc::fcntl(std::os::fd::AsRawFd::as_raw_fd(input), libc::F_SETNOSIGPIPE, 1) };
+        }
         Ok(Program {
             input: child.stdin.take().map(|p| Box::new(p) as _),
             output: child.stdout.take().map(|p| Box::new(p) as _),

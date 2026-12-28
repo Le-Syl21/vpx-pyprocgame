@@ -56,7 +56,11 @@ def any_case(p):
     """Upper and lower case were the same on the computer of the author."""
     if os.sep != '/' or os.path.lexists(p):
         return p
-    at, rest = ('/', p.strip('/').split('/'))
+    # Nobody may look in the folders above the game
+    top = next((t for t in [cwd] + aliases if t and p.startswith(t.rstrip('/') + '/')), None)
+    if not top:
+        return p
+    at, rest = (top, p[len(top):].strip('/').split('/'))
     for i, c in enumerate(rest):
         n = os.path.join(at, c)
         if not os.path.lexists(n) and c not in ('', '.', '..'):

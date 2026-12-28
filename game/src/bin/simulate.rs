@@ -257,6 +257,13 @@ fn find_machine(folder: &Path) -> Option<String> {
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let (folder, plugin, seconds) = (PathBuf::from(&a[1]), PathBuf::from(&a[2]), a[3].parse::<f64>().unwrap());
+    let given = |name: &str| std::env::var_os(name).map(PathBuf::from);
+    let start = Start { folder: folder.clone(), name: "test".into(), plugin, cache: given("CACHE"), python3: given("PYTHON3"), ..Start::default() };
+    game::guard::allow(&start);
+    // The same locks as with the plugin, but for the pictures: they go out of the folder of the game
+    if a.len() < 6 {
+        println!("{}", game::cage::enter(&game::guard::Folders::of(&start)).text());
+    }
     let mut rng = Rng(0x9e37_79b9_7f4a_7c15 ^ a.get(4).map_or(1, |s| s.parse::<u64>().unwrap()).wrapping_mul(0x2545_f491_4f6c_dd1d));
     let shots: Vec<f64> = a.get(6).map_or(vec![], |s| s.split(',').map(|v| v.parse().unwrap()).collect());
     let out = a.get(5).map(PathBuf::from);
@@ -289,10 +296,7 @@ fn main() {
             HOST.ask_stop();
         }
     }));
-    let cache = std::env::var_os("CACHE").map(PathBuf::from);
-    let start = Start { folder, name: "test".into(), plugin, cache, python3: std::env::var_os("PYTHON3").map(PathBuf::from), ..Start::default() };
     game::audio::MIXER.lock().unwrap().reset(48000.0);
-    game::guard::allow(&start);
     let ended = match python::deep(move || python::run(&start)) {
         Some(Ok(())) => true,
         Some(Err(e)) => {

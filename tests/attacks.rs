@@ -28,8 +28,10 @@ enum End {
     Alone(&'static str),
     /// Only when VPX says so: it goes on, without harm
     Told,
+    /// One or the other: it depends on the memory that the computer gives to each thread
+    Either,
 }
-use End::{Alone, Told};
+use End::{Alone, Either, Told};
 
 const MB: u64 = 1 << 20;
 const LIMITS: Limits = Limits { memory: 512 * MB, disk: 64 * MB };
@@ -88,7 +90,7 @@ fn play(package: &Path, base: &Path, attack: &str, end: &End) -> Result<String, 
     let pace = Pace { size: 2 << 20, waiting: 1 << 20, patience: Duration::from_secs(2), ..Pace::default() };
     let began = Instant::now();
     game::run(&order, start, Some(Journal::new(&journal, pace).unwrap()), None)?;
-    let most = Duration::from_secs(if matches!(end, Told) { 6 } else { 60 });
+    let most = Duration::from_secs(if matches!(end, Told | Either) { 6 } else { 60 });
     let mut peak = 0;
     while game::is_running() && began.elapsed() < most {
         peak = peak.max(memory());
@@ -149,14 +151,14 @@ fn attacks_harm_nothing() {
         ("raw_noise", Alone("bad message")),
         ("raw_half", Told),
         ("ram", Alone("emory")),
-        ("ram_until_the_end", Told),
+        ("ram_until_the_end", Either),
         ("ram_threads", Alone("thread")),
         ("zip_in_memory", Alone("emory")),
         ("zip_on_disk", Alone("disk")),
         ("one_large_file", Alone("")),
         ("many_files", Alone("files")),
-        ("cpu", Told),
-        ("cpu_outside_python", Told),
+        ("cpu", Either),
+        ("cpu_outside_python", Either),
         ("log_flood", Alone("runs away")),
         ("log_flood_of_vpx", Told),
         ("log_lies", Alone("SURVIVED")),
