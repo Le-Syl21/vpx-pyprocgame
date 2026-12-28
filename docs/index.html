@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-ROC games in Visual Pinball</title>
+<meta name="description" content="Films of the P-ROC pinball games (Cactus Canyon Continued, Judge Dredd, F-14...) played in Visual Pinball X by the vpx-pyprocgame plugin, on Windows, Linux and macOS.">
+<meta name="google-site-verification" content="TqbXre6qrm9jaoj6tFwRRiI2vuQilAZLm6kUJA-etmo">
+<meta property="og:title" content="P-ROC games in Visual Pinball">
+<meta property="og:description" content="Cactus Canyon Continued, Judge Dredd, F-14... play again, with nothing to install but one plugin.">
+<meta property="og:image" content="https://le-syl21.github.io/vpx-pyprocgame/whirlwind-v2.webp">
+<link rel="canonical" href="https://le-syl21.github.io/vpx-pyprocgame/">
+<style>
+:root{color-scheme:dark;--bg:#16100d;--panel:#211814;--ink:#f3e9e2;--muted:#b9a79b;--dot:#ff6a2b;--off:#2f2019;--line:#3b2b23}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+html[lang="en"] [lang="fr"],html[lang="fr"] [lang="en"]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:20px}
+.bar{display:flex;justify-content:flex-end;padding-block:16px}
+.flags{display:flex;gap:8px}
+.flags button{border:2px solid transparent;border-radius:5px;padding:2px;background:none;cursor:pointer;line-height:0}
+.flags button[aria-pressed="true"]{border-color:var(--dot)}
+.flags svg{width:34px;height:22px;display:block}
+:focus-visible{outline:3px solid var(--dot);outline-offset:3px}
+h1{margin:0;background:#0c0806;border:10px solid #080504;line-height:0}
+h1 svg{width:100%;height:auto;display:block}
+.lead{font-size:1.25rem;max-width:60ch;margin:28px 0 10px;text-wrap:balance}
+.note{color:var(--muted);max-width:68ch;margin:0 0 20px}
+a{color:var(--dot)}
+.links{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 48px;padding:0;list-style:none;font-weight:600}
+.films{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:44px 32px;margin-bottom:56px}
+article{scroll-margin-top:20px}
+article:target video{outline:3px solid var(--dot);outline-offset:4px}
+video{width:100%;aspect-ratio:3024/1888;display:block;background:#000}
+article h2{font-size:1.25rem;line-height:1.25;margin:14px 0 2px}
+article p{margin:0}
+.sound{color:var(--muted);font-size:.95rem}
+footer{color:var(--muted);font-size:.92rem;border-top:1px solid var(--line);padding-block:20px 44px}
+footer p{margin:0 0 6px;max-width:75ch}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="bar"><div class="flags" role="group" aria-label="Language / Langue">
+      <button type="button" data-set="en" aria-label="English" title="English">
+        <svg viewBox="0 0 60 30" aria-hidden="true"><clipPath id="u"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#u)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#t)" stroke="#C8102E" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></g></svg>
+      </button>
+      <button type="button" data-set="fr" aria-label="Français" title="Français">
+        <svg viewBox="0 0 3 2" aria-hidden="true"><path fill="#002395" d="M0 0h1v2H0z"/><path fill="#fff" d="M1 0h1v2H1z"/><path fill="#ED2939" d="M2 0h1v2H2z"/></svg>
+      </button>
+    </div></div>
+<header>
+  <h1 aria-label="P-ROC games in Visual Pinball"><svg viewBox="0 0 128 32" aria-hidden="true"><defs><pattern id="o" width="1" height="1" patternUnits="userSpaceOnUse"><circle cx=".5" cy=".5" r=".34" fill="#2f2019"/></pattern></defs><path fill="url(#o)" d="M0 0h128v32H0z"/><path d="M3.5 5.5h0M4.5 5.5h0M5.5 5.5h0M6.5 5.5h0M7.5 5.5h0M8.5 5.5h0M9.5 5.5h0M10.5 5.5h0M11.5 5.5h0M12.5 5.5h0M22.5 5.5h0M23.5 5.5h0M24.5 5.5h0M25.5 5.5h0M26.5 5.5h0M27.5 5.5h0M28.5 5.5h0M29.5 5.5h0M30.5 5.5h0M31.5 5.5h0M38.5 5.5h0M39.5 5.5h0M40.5 5.5h0M41.5 5.5h0M42.5 5.5h0M43.5 5.5h0M44.5 5.5h0M52.5 5.5h0M53.5 5.5h0M54.5 5.5h0M55.5 5.5h0M56.5 5.5h0M57.5 5.5h0M58.5 5.5h0M69.5 5.5h0M70.5 5.5h0M71.5 5.5h0M72.5 5.5h0M73.5 5.5h0M74.5 5.5h0M75.5 5.5h0M82.5 5.5h0M83.5 5.5h0M84.5 5.5h0M91.5 5.5h0M92.5 5.5h0M93.5 5.5h0M100.5 5.5h0M101.5 5.5h0M105.5 5.5h0M106.5 5.5h0M107.5 5.5h0M108.5 5.5h0M109.5 5.5h0M110.5 5.5h0M111.5 5.5h0M112.5 5.5h0M113.5 5.5h0M117.5 5.5h0M118.5 5.5h0M119.5 5.5h0M120.5 5.5h0M121.5 5.5h0M122.5 5.5h0M123.5 5.5h0M3.5 6.5h0M4.5 6.5h0M5.5 6.5h0M6.5 6.5h0M7.5 6.5h0M10.5 6.5h0M11.5 6.5h0M12.5 6.5h0M13.5 6.5h0M22.5 6.5h0M23.5 6.5h0M24.5 6.5h0M25.5 6.5h0M26.5 6.5h0M29.5 6.5h0M30.5 6.5h0M31.5 6.5h0M32.5 6.5h0M37.5 6.5h0M38.5 6.5h0M39.5 6.5h0M42.5 6.5h0M43.5 6.5h0M44.5 6.5h0M45.5 6.5h0M51.5 6.5h0M52.5 6.5h0M53.5 6.5h0M57.5 6.5h0M58.5 6.5h0M68.5 6.5h0M69.5 6.5h0M70.5 6.5h0M75.5 6.5h0M76.5 6.5h0M82.5 6.5h0M83.5 6.5h0M84.5 6.5h0M91.5 6.5h0M92.5 6.5h0M93.5 6.5h0M99.5 6.5h0M100.5 6.5h0M101.5 6.5h0M105.5 6.5h0M106.5 6.5h0M107.5 6.5h0M108.5 6.5h0M109.5 6.5h0M113.5 6.5h0M115.5 6.5h0M116.5 6.5h0M122.5 6.5h0M123.5 6.5h0M3.5 7.5h0M4.5 7.5h0M5.5 7.5h0M6.5 7.5h0M7.5 7.5h0M10.5 7.5h0M11.5 7.5h0M12.5 7.5h0M13.5 7.5h0M14.5 7.5h0M22.5 7.5h0M23.5 7.5h0M24.5 7.5h0M25.5 7.5h0M26.5 7.5h0M29.5 7.5h0M30.5 7.5h0M31.5 7.5h0M32.5 7.5h0M33.5 7.5h0M36.5 7.5h0M37.5 7.5h0M38.5 7.5h0M39.5 7.5h0M42.5 7.5h0M43.5 7.5h0M44.5 7.5h0M45.5 7.5h0M46.5 7.5h0M50.5 7.5h0M51.5 7.5h0M52.5 7.5h0M53.5 7.5h0M67.5 7.5h0M68.5 7.5h0M69.5 7.5h0M70.5 7.5h0M82.5 7.5h0M83.5 7.5h0M84.5 7.5h0M85.5 7.5h0M91.5 7.5h0M92.5 7.5h0M93.5 7.5h0M94.5 7.5h0M98.5 7.5h0M99.5 7.5h0M100.5 7.5h0M101.5 7.5h0M105.5 7.5h0M106.5 7.5h0M107.5 7.5h0M108.5 7.5h0M109.5 7.5h0M115.5 7.5h0M116.5 7.5h0M117.5 7.5h0M3.5 8.5h0M4.5 8.5h0M5.5 8.5h0M6.5 8.5h0M7.5 8.5h0M10.5 8.5h0M11.5 8.5h0M12.5 8.5h0M13.5 8.5h0M14.5 8.5h0M22.5 8.5h0M23.5 8.5h0M24.5 8.5h0M25.5 8.5h0M26.5 8.5h0M29.5 8.5h0M30.5 8.5h0M31.5 8.5h0M32.5 8.5h0M33.5 8.5h0M35.5 8.5h0M36.5 8.5h0M37.5 8.5h0M38.5 8.5h0M39.5 8.5h0M42.5 8.5h0M43.5 8.5h0M44.5 8.5h0M45.5 8.5h0M46.5 8.5h0M47.5 8.5h0M49.5 8.5h0M50.5 8.5h0M51.5 8.5h0M52.5 8.5h0M53.5 8.5h0M66.5 8.5h0M67.5 8.5h0M68.5 8.5h0M69.5 8.5h0M70.5 8.5h0M81.5 8.5h0M82.5 8.5h0M83.5 8.5h0M84.5 8.5h0M85.5 8.5h0M91.5 8.5h0M92.5 8.5h0M93.5 8.5h0M94.5 8.5h0M95.5 8.5h0M98.5 8.5h0M99.5 8.5h0M100.5 8.5h0M101.5 8.5h0M105.5 8.5h0M106.5 8.5h0M107.5 8.5h0M108.5 8.5h0M109.5 8.5h0M115.5 8.5h0M116.5 8.5h0M117.5 8.5h0M118.5 8.5h0M119.5 8.5h0M120.5 8.5h0M3.5 9.5h0M4.5 9.5h0M5.5 9.5h0M6.5 9.5h0M7.5 9.5h0M10.5 9.5h0M11.5 9.5h0M12.5 9.5h0M13.5 9.5h0M14.5 9.5h0M22.5 9.5h0M23.5 9.5h0M24.5 9.5h0M25.5 9.5h0M26.5 9.5h0M29.5 9.5h0M30.5 9.5h0M31.5 9.5h0M32.5 9.5h0M33.5 9.5h0M35.5 9.5h0M36.5 9.5h0M37.5 9.5h0M38.5 9.5h0M39.5 9.5h0M42.5 9.5h0M43.5 9.5h0M44.5 9.5h0M45.5 9.5h0M46.5 9.5h0M47.5 9.5h0M49.5 9.5h0M50.5 9.5h0M51.5 9.5h0M52.5 9.5h0M53.5 9.5h0M66.5 9.5h0M67.5 9.5h0M68.5 9.5h0M69.5 9.5h0M70.5 9.5h0M81.5 9.5h0M82.5 9.5h0M83.5 9.5h0M84.5 9.5h0M85.5 9.5h0M86.5 9.5h0M91.5 9.5h0M92.5 9.5h0M93.5 9.5h0M94.5 9.5h0M95.5 9.5h0M96.5 9.5h0M97.5 9.5h0M98.5 9.5h0M99.5 9.5h0M100.5 9.5h0M101.5 9.5h0M105.5 9.5h0M106.5 9.5h0M107.5 9.5h0M108.5 9.5h0M109.5 9.5h0M110.5 9.5h0M111.5 9.5h0M112.5 9.5h0M114.5 9.5h0M115.5 9.5h0M116.5 9.5h0M117.5 9.5h0M118.5 9.5h0M119.5 9.5h0M120.5 9.5h0M121.5 9.5h0M122.5 9.5h0M3.5 10.5h0M4.5 10.5h0M5.5 10.5h0M6.5 10.5h0M7.5 10.5h0M10.5 10.5h0M11.5 10.5h0M12.5 10.5h0M13.5 10.5h0M14.5 10.5h0M22.5 10.5h0M23.5 10.5h0M24.5 10.5h0M25.5 10.5h0M26.5 10.5h0M29.5 10.5h0M30.5 10.5h0M31.5 10.5h0M32.5 10.5h0M34.5 10.5h0M35.5 10.5h0M36.5 10.5h0M37.5 10.5h0M38.5 10.5h0M39.5 10.5h0M42.5 10.5h0M43.5 10.5h0M44.5 10.5h0M45.5 10.5h0M46.5 10.5h0M47.5 10.5h0M48.5 10.5h0M49.5 10.5h0M50.5 10.5h0M51.5 10.5h0M52.5 10.5h0M53.5 10.5h0M65.5 10.5h0M66.5 10.5h0M67.5 10.5h0M68.5 10.5h0M69.5 10.5h0M70.5 10.5h0M73.5 10.5h0M74.5 10.5h0M75.5 10.5h0M76.5 10.5h0M80.5 10.5h0M81.5 10.5h0M82.5 10.5h0M83.5 10.5h0M84.5 10.5h0M85.5 10.5h0M86.5 10.5h0M90.5 10.5h0M91.5 10.5h0M92.5 10.5h0M93.5 10.5h0M94.5 10.5h0M95.5 10.5h0M96.5 10.5h0M97.5 10.5h0M98.5 10.5h0M99.5 10.5h0M100.5 10.5h0M101.5 10.5h0M102.5 10.5h0M105.5 10.5h0M106.5 10.5h0M107.5 10.5h0M108.5 10.5h0M109.5 10.5h0M110.5 10.5h0M111.5 10.5h0M112.5 10.5h0M113.5 10.5h0M115.5 10.5h0M116.5 10.5h0M117.5 10.5h0M118.5 10.5h0M119.5 10.5h0M120.5 10.5h0M121.5 10.5h0M122.5 10.5h0M123.5 10.5h0M3.5 11.5h0M4.5 11.5h0M5.5 11.5h0M6.5 11.5h0M7.5 11.5h0M10.5 11.5h0M11.5 11.5h0M12.5 11.5h0M13.5 11.5h0M22.5 11.5h0M23.5 11.5h0M24.5 11.5h0M25.5 11.5h0M26.5 11.5h0M28.5 11.5h0M29.5 11.5h0M30.5 11.5h0M31.5 11.5h0M32.5 11.5h0M35.5 11.5h0M36.5 11.5h0M37.5 11.5h0M38.5 11.5h0M39.5 11.5h0M42.5 11.5h0M43.5 11.5h0M44.5 11.5h0M45.5 11.5h0M46.5 11.5h0M47.5 11.5h0M48.5 11.5h0M49.5 11.5h0M50.5 11.5h0M51.5 11.5h0M52.5 11.5h0M53.5 11.5h0M65.5 11.5h0M66.5 11.5h0M67.5 11.5h0M68.5 11.5h0M69.5 11.5h0M70.5 11.5h0M73.5 11.5h0M74.5 11.5h0M75.5 11.5h0M76.5 11.5h0M77.5 11.5h0M80.5 11.5h0M81.5 11.5h0M82.5 11.5h0M83.5 11.5h0M84.5 11.5h0M85.5 11.5h0M86.5 11.5h0M87.5 11.5h0M90.5 11.5h0M91.5 11.5h0M92.5 11.5h0M93.5 11.5h0M94.5 11.5h0M95.5 11.5h0M96.5 11.5h0M97.5 11.5h0M98.5 11.5h0M99.5 11.5h0M100.5 11.5h0M101.5 11.5h0M102.5 11.5h0M105.5 11.5h0M106.5 11.5h0M107.5 11.5h0M108.5 11.5h0M109.5 11.5h0M116.5 11.5h0M117.5 11.5h0M118.5 11.5h0M119.5 11.5h0M120.5 11.5h0M121.5 11.5h0M122.5 11.5h0M123.5 11.5h0M124.5 11.5h0M3.5 12.5h0M4.5 12.5h0M5.5 12.5h0M6.5 12.5h0M7.5 12.5h0M8.5 12.5h0M9.5 12.5h0M10.5 12.5h0M11.5 12.5h0M12.5 12.5h0M16.5 12.5h0M17.5 12.5h0M18.5 12.5h0M19.5 12.5h0M22.5 12.5h0M23.5 12.5h0M24.5 12.5h0M25.5 12.5h0M26.5 12.5h0M27.5 12.5h0M28.5 12.5h0M29.5 12.5h0M30.5 12.5h0M31.5 12.5h0M35.5 12.5h0M36.5 12.5h0M37.5 12.5h0M38.5 12.5h0M39.5 12.5h0M42.5 12.5h0M43.5 12.5h0M44.5 12.5h0M45.5 12.5h0M46.5 12.5h0M47.5 12.5h0M49.5 12.5h0M50.5 12.5h0M51.5 12.5h0M52.5 12.5h0M53.5 12.5h0M66.5 12.5h0M67.5 12.5h0M68.5 12.5h0M69.5 12.5h0M70.5 12.5h0M73.5 12.5h0M74.5 12.5h0M75.5 12.5h0M76.5 12.5h0M77.5 12.5h0M80.5 12.5h0M83.5 12.5h0M84.5 12.5h0M85.5 12.5h0M86.5 12.5h0M87.5 12.5h0M90.5 12.5h0M91.5 12.5h0M93.5 12.5h0M94.5 12.5h0M95.5 12.5h0M96.5 12.5h0M98.5 12.5h0M99.5 12.5h0M100.5 12.5h0M101.5 12.5h0M102.5 12.5h0M105.5 12.5h0M106.5 12.5h0M107.5 12.5h0M108.5 12.5h0M109.5 12.5h0M117.5 12.5h0M118.5 12.5h0M119.5 12.5h0M120.5 12.5h0M121.5 12.5h0M122.5 12.5h0M123.5 12.5h0M124.5 12.5h0M3.5 13.5h0M4.5 13.5h0M5.5 13.5h0M6.5 13.5h0M7.5 13.5h0M8.5 13.5h0M9.5 13.5h0M10.5 13.5h0M11.5 13.5h0M22.5 13.5h0M23.5 13.5h0M24.5 13.5h0M25.5 13.5h0M26.5 13.5h0M27.5 13.5h0M28.5 13.5h0M29.5 13.5h0M30.5 13.5h0M31.5 13.5h0M35.5 13.5h0M36.5 13.5h0M37.5 13.5h0M38.5 13.5h0M39.5 13.5h0M42.5 13.5h0M43.5 13.5h0M44.5 13.5h0M45.5 13.5h0M46.5 13.5h0M49.5 13.5h0M50.5 13.5h0M51.5 13.5h0M52.5 13.5h0M53.5 13.5h0M66.5 13.5h0M67.5 13.5h0M68.5 13.5h0M69.5 13.5h0M70.5 13.5h0M73.5 13.5h0M74.5 13.5h0M75.5 13.5h0M76.5 13.5h0M77.5 13.5h0M79.5 13.5h0M80.5 13.5h0M83.5 13.5h0M84.5 13.5h0M85.5 13.5h0M86.5 13.5h0M87.5 13.5h0M88.5 13.5h0M90.5 13.5h0M93.5 13.5h0M94.5 13.5h0M95.5 13.5h0M96.5 13.5h0M98.5 13.5h0M99.5 13.5h0M100.5 13.5h0M101.5 13.5h0M102.5 13.5h0M105.5 13.5h0M106.5 13.5h0M107.5 13.5h0M108.5 13.5h0M109.5 13.5h0M119.5 13.5h0M120.5 13.5h0M121.5 13.5h0M122.5 13.5h0M123.5 13.5h0M124.5 13.5h0M3.5 14.5h0M4.5 14.5h0M5.5 14.5h0M6.5 14.5h0M7.5 14.5h0M22.5 14.5h0M23.5 14.5h0M24.5 14.5h0M25.5 14.5h0M26.5 14.5h0M27.5 14.5h0M28.5 14.5h0M29.5 14.5h0M30.5 14.5h0M31.5 14.5h0M32.5 14.5h0M36.5 14.5h0M37.5 14.5h0M38.5 14.5h0M39.5 14.5h0M42.5 14.5h0M43.5 14.5h0M44.5 14.5h0M45.5 14.5h0M46.5 14.5h0M50.5 14.5h0M51.5 14.5h0M52.5 14.5h0M53.5 14.5h0M67.5 14.5h0M68.5 14.5h0M69.5 14.5h0M70.5 14.5h0M73.5 14.5h0M74.5 14.5h0M75.5 14.5h0M76.5 14.5h0M77.5 14.5h0M79.5 14.5h0M80.5 14.5h0M81.5 14.5h0M82.5 14.5h0M83.5 14.5h0M84.5 14.5h0M85.5 14.5h0M86.5 14.5h0M87.5 14.5h0M88.5 14.5h0M89.5 14.5h0M90.5 14.5h0M94.5 14.5h0M95.5 14.5h0M98.5 14.5h0M99.5 14.5h0M100.5 14.5h0M101.5 14.5h0M102.5 14.5h0M103.5 14.5h0M105.5 14.5h0M106.5 14.5h0M107.5 14.5h0M108.5 14.5h0M109.5 14.5h0M115.5 14.5h0M122.5 14.5h0M123.5 14.5h0M3.5 15.5h0M4.5 15.5h0M5.5 15.5h0M6.5 15.5h0M7.5 15.5h0M22.5 15.5h0M23.5 15.5h0M24.5 15.5h0M25.5 15.5h0M26.5 15.5h0M28.5 15.5h0M29.5 15.5h0M30.5 15.5h0M31.5 15.5h0M32.5 15.5h0M36.5 15.5h0M37.5 15.5h0M38.5 15.5h0M39.5 15.5h0M42.5 15.5h0M43.5 15.5h0M44.5 15.5h0M45.5 15.5h0M50.5 15.5h0M51.5 15.5h0M52.5 15.5h0M53.5 15.5h0M57.5 15.5h0M58.5 15.5h0M67.5 15.5h0M68.5 15.5h0M69.5 15.5h0M70.5 15.5h0M73.5 15.5h0M74.5 15.5h0M75.5 15.5h0M76.5 15.5h0M77.5 15.5h0M78.5 15.5h0M79.5 15.5h0M84.5 15.5h0M85.5 15.5h0M86.5 15.5h0M87.5 15.5h0M88.5 15.5h0M89.5 15.5h0M90.5 15.5h0M94.5 15.5h0M95.5 15.5h0M98.5 15.5h0M99.5 15.5h0M100.5 15.5h0M101.5 15.5h0M102.5 15.5h0M103.5 15.5h0M105.5 15.5h0M106.5 15.5h0M107.5 15.5h0M108.5 15.5h0M109.5 15.5h0M113.5 15.5h0M114.5 15.5h0M115.5 15.5h0M116.5 15.5h0M122.5 15.5h0M123.5 15.5h0M3.5 16.5h0M4.5 16.5h0M5.5 16.5h0M6.5 16.5h0M7.5 16.5h0M22.5 16.5h0M23.5 16.5h0M24.5 16.5h0M25.5 16.5h0M26.5 16.5h0M28.5 16.5h0M29.5 16.5h0M30.5 16.5h0M31.5 16.5h0M32.5 16.5h0M33.5 16.5h0M38.5 16.5h0M39.5 16.5h0M40.5 16.5h0M41.5 16.5h0M42.5 16.5h0M43.5 16.5h0M44.5 16.5h0M52.5 16.5h0M53.5 16.5h0M54.5 16.5h0M55.5 16.5h0M56.5 16.5h0M57.5 16.5h0M58.5 16.5h0M69.5 16.5h0M70.5 16.5h0M71.5 16.5h0M72.5 16.5h0M73.5 16.5h0M74.5 16.5h0M75.5 16.5h0M76.5 16.5h0M78.5 16.5h0M79.5 16.5h0M84.5 16.5h0M85.5 16.5h0M86.5 16.5h0M87.5 16.5h0M88.5 16.5h0M89.5 16.5h0M90.5 16.5h0M99.5 16.5h0M100.5 16.5h0M101.5 16.5h0M102.5 16.5h0M103.5 16.5h0M105.5 16.5h0M106.5 16.5h0M107.5 16.5h0M108.5 16.5h0M109.5 16.5h0M110.5 16.5h0M111.5 16.5h0M112.5 16.5h0M113.5 16.5h0M116.5 16.5h0M117.5 16.5h0M118.5 16.5h0M119.5 16.5h0M120.5 16.5h0M121.5 16.5h0M122.5 16.5h0M26.5 25.5h0M27.5 25.5h0M28.5 25.5h0M30.5 25.5h0M33.5 25.5h0M38.5 25.5h0M42.5 25.5h0M45.5 25.5h0M46.5 25.5h0M47.5 25.5h0M50.5 25.5h0M51.5 25.5h0M52.5 25.5h0M54.5 25.5h0M57.5 25.5h0M60.5 25.5h0M61.5 25.5h0M64.5 25.5h0M71.5 25.5h0M72.5 25.5h0M73.5 25.5h0M77.5 25.5h0M78.5 25.5h0M79.5 25.5h0M81.5 25.5h0M84.5 25.5h0M86.5 25.5h0M87.5 25.5h0M88.5 25.5h0M92.5 25.5h0M93.5 25.5h0M96.5 25.5h0M100.5 25.5h0M27.5 26.5h0M30.5 26.5h0M31.5 26.5h0M33.5 26.5h0M38.5 26.5h0M42.5 26.5h0M46.5 26.5h0M49.5 26.5h0M54.5 26.5h0M57.5 26.5h0M59.5 26.5h0M62.5 26.5h0M64.5 26.5h0M71.5 26.5h0M74.5 26.5h0M78.5 26.5h0M81.5 26.5h0M82.5 26.5h0M84.5 26.5h0M86.5 26.5h0M89.5 26.5h0M91.5 26.5h0M94.5 26.5h0M96.5 26.5h0M100.5 26.5h0M27.5 27.5h0M30.5 27.5h0M32.5 27.5h0M33.5 27.5h0M38.5 27.5h0M42.5 27.5h0M46.5 27.5h0M50.5 27.5h0M51.5 27.5h0M54.5 27.5h0M57.5 27.5h0M59.5 27.5h0M60.5 27.5h0M61.5 27.5h0M62.5 27.5h0M64.5 27.5h0M71.5 27.5h0M72.5 27.5h0M73.5 27.5h0M78.5 27.5h0M81.5 27.5h0M83.5 27.5h0M84.5 27.5h0M86.5 27.5h0M87.5 27.5h0M88.5 27.5h0M91.5 27.5h0M92.5 27.5h0M93.5 27.5h0M94.5 27.5h0M96.5 27.5h0M100.5 27.5h0M27.5 28.5h0M30.5 28.5h0M33.5 28.5h0M39.5 28.5h0M41.5 28.5h0M46.5 28.5h0M52.5 28.5h0M54.5 28.5h0M57.5 28.5h0M59.5 28.5h0M62.5 28.5h0M64.5 28.5h0M71.5 28.5h0M78.5 28.5h0M81.5 28.5h0M84.5 28.5h0M86.5 28.5h0M89.5 28.5h0M91.5 28.5h0M94.5 28.5h0M96.5 28.5h0M100.5 28.5h0M26.5 29.5h0M27.5 29.5h0M28.5 29.5h0M30.5 29.5h0M33.5 29.5h0M40.5 29.5h0M45.5 29.5h0M46.5 29.5h0M47.5 29.5h0M49.5 29.5h0M50.5 29.5h0M51.5 29.5h0M55.5 29.5h0M56.5 29.5h0M59.5 29.5h0M62.5 29.5h0M64.5 29.5h0M65.5 29.5h0M66.5 29.5h0M71.5 29.5h0M77.5 29.5h0M78.5 29.5h0M79.5 29.5h0M81.5 29.5h0M84.5 29.5h0M86.5 29.5h0M87.5 29.5h0M88.5 29.5h0M91.5 29.5h0M94.5 29.5h0M96.5 29.5h0M97.5 29.5h0M98.5 29.5h0M100.5 29.5h0M101.5 29.5h0M102.5 29.5h0" stroke="#ff6a2b" stroke-width=".8" stroke-linecap="round" fill="none"/></svg></h1>
+  <p class="lead" lang="en">Games written for the P-ROC, the board that gives real pinball machines new rules, play again in Visual Pinball X: on Windows, Linux and macOS, with one plugin and nothing else to install.</p>
+  <p class="lead" lang="fr">Les jeux écrits pour la P-ROC, la carte qui donne de nouvelles règles aux vrais flippers, rejouent dans Visual Pinball X : sous Windows, Linux et macOS, avec un plugin et rien d'autre à installer.</p>
+  <p class="note" lang="en">Each film was recorded live. A small program plays, not very well.</p>
+  <p class="note" lang="fr">Chaque film est enregistré en direct. C'est un petit programme qui joue, pas très bien.</p>
+  <ul class="links">
+    <li><a href="https://github.com/Le-Syl21/vpx-pyprocgame#install" lang="en">Install the plugin</a><a href="https://github.com/Le-Syl21/vpx-pyprocgame/blob/main/README.fr.md#installation" lang="fr">Installer le plugin</a></li>
+    <li><a href="https://github.com/Le-Syl21/vpx-pyprocgame/blob/main/docs/GAMES.md" lang="en">What to download for each game</a><a href="https://github.com/Le-Syl21/vpx-pyprocgame/blob/main/docs/GAMES.fr.md" lang="fr">Quoi télécharger pour chaque jeu</a></li>
+    <li><a href="https://discord.gg/tjYBHHgaWV">Discord</a></li>
+  </ul>
+</header>
+<main class="films">
+<article id="cactus-canyon-continued">
+  <video controls playsinline preload="none" poster="films/cactus-canyon-continued.webp" aria-label="Cactus Canyon Continued"><source src="films/cactus-canyon-continued.mp4" type="video/mp4"></video>
+  <h2>Cactus Canyon Continued</h2>
+  <p>Eric Priepke, <span lang="en">on</span><span lang="fr">sur</span> Cactus Canyon, Bally 1998</p>
+  <p class="sound"><span lang="en">All its sounds.</span><span lang="fr">Tous ses sons.</span></p>
+</article>
+<article id="judge-dredd-deadworld">
+  <video controls playsinline preload="none" poster="films/judge-dredd-deadworld.webp" aria-label="Judge Dredd: Deadworld Mod 2"><source src="films/judge-dredd-deadworld.mp4" type="video/mp4"></video>
+  <h2>Judge Dredd: Deadworld Mod 2</h2>
+  <p>clempo2, <span lang="en">on</span><span lang="fr">sur</span> Judge Dredd, Bally 1993</p>
+  <p class="sound"><span lang="en">All its sounds.</span><span lang="fr">Tous ses sons.</span></p>
+</article>
+<article id="judge-dredd">
+  <video controls playsinline preload="none" poster="films/judge-dredd.webp" aria-label="Judge Dredd"><source src="films/judge-dredd.mp4" type="video/mp4"></video>
+  <h2>Judge Dredd</h2>
+  <p>Gerry Stellenberg, Adam Preble, <span lang="en">on</span><span lang="fr">sur</span> Judge Dredd, Bally 1993</p>
+  <p class="sound"><span lang="en">All its sounds.</span><span lang="fr">Tous ses sons.</span></p>
+</article>
+<article id="f-14-tomcat-2">
+  <video controls playsinline preload="none" poster="films/f-14-tomcat-2.webp" aria-label="F-14 2.0"><source src="films/f-14-tomcat-2.mp4" type="video/mp4"></video>
+  <h2>F-14 2.0</h2>
+  <p>Mark Sunnucks, <span lang="en">on</span><span lang="fr">sur</span> F-14 Tomcat, Williams 1987</p>
+  <p class="sound"><span lang="en">Music, voices and effects; 4 effects were not published.</span><span lang="fr">Musique, voix et bruitages ; 4 bruitages n'ont pas été publiés.</span></p>
+</article>
+<article id="whirlwind-v2">
+  <video controls playsinline preload="none" poster="films/whirlwind-v2.webp" aria-label="Whirlwind V2"><source src="films/whirlwind-v2.mp4" type="video/mp4"></video>
+  <h2>Whirlwind V2</h2>
+  <p>Jim Askey (myPinballs), <span lang="en">on</span><span lang="fr">sur</span> Whirlwind, Williams 1990</p>
+  <p class="sound"><span lang="en">Its author did not publish the sounds: only the table is heard.</span><span lang="fr">Son auteur n'a pas publié les sons : on n'entend que la table.</span></p>
+</article>
+<article id="earthshaker-aftershock">
+  <video controls playsinline preload="none" poster="films/earthshaker-aftershock.webp" aria-label="Earthshaker Aftershock"><source src="films/earthshaker-aftershock.mp4" type="video/mp4"></video>
+  <h2>Earthshaker Aftershock</h2>
+  <p>Scott Danesi, <span lang="en">on</span><span lang="fr">sur</span> Earthshaker, Williams 1989</p>
+  <p class="sound"><span lang="en">Its author did not publish the sounds: only the table is heard.</span><span lang="fr">Son auteur n'a pas publié les sons : on n'entend que la table.</span></p>
+</article>
+<article id="grand-lizard">
+  <video controls playsinline preload="none" poster="films/grand-lizard.webp" aria-label="Grand Lizard"><source src="films/grand-lizard.mp4" type="video/mp4"></video>
+  <h2>Grand Lizard</h2>
+  <p>kneissl, <span lang="en">on</span><span lang="fr">sur</span> Grand Lizard, Williams 1986</p>
+  <p class="sound"><span lang="en">Music and effects; 1 effect was not published.</span><span lang="fr">Musique et bruitages ; 1 bruitage n'a pas été publié.</span></p>
+</article>
+<article id="terminator-2">
+  <video controls playsinline preload="none" poster="films/terminator-2.webp" aria-label="T2 (SkeletonGame example)"><source src="films/terminator-2.mp4" type="video/mp4"></video>
+  <h2>T2 (SkeletonGame example)</h2>
+  <p>Michael Ocean, <span lang="en">on</span><span lang="fr">sur</span> Terminator 2, Williams 1991</p>
+  <p class="sound"><span lang="en">Its author did not publish the sounds and the pictures: only the table is heard.</span><span lang="fr">Son auteur n'a pas publié les sons ni les images : on n'entend que la table.</span></p>
+</article>
+<article id="creature">
+  <video controls playsinline preload="none" poster="films/creature.webp" aria-label="Creature"><source src="films/creature.mp4" type="video/mp4"></video>
+  <h2>Creature</h2>
+  <p>Adam Preble, <span lang="en">on</span><span lang="fr">sur</span> Creature from the Black Lagoon, Bally 1992</p>
+  <p class="sound"><span lang="en">Its author did not publish the sounds: only the table is heard.</span><span lang="fr">Son auteur n'a pas publié les sons : on n'entend que la table.</span></p>
+</article>
+<article id="skeletonproc">
+  <video controls playsinline preload="none" poster="films/skeletonproc.webp" aria-label="SkeletonProc"><source src="films/skeletonproc.mp4" type="video/mp4"></video>
+  <h2>SkeletonProc</h2>
+  <p>horseyhorsey, <span lang="en">on</span><span lang="fr">sur</span> <span lang="en">its own table</span><span lang="fr">sa propre table</span></p>
+  <p class="sound"><span lang="en">Music and effects; 4 were not published.</span><span lang="fr">Musique et bruitages ; 4 n'ont pas été publiés.</span></p>
+</article>
+<article id="snake-byte">
+  <video controls playsinline preload="none" poster="films/snake-byte.webp" aria-label="Snake Byte"><source src="films/snake-byte.mp4" type="video/mp4"></video>
+  <h2>Snake Byte</h2>
+  <p><span lang="en">our example, in Python 3</span><span lang="fr">notre exemple, en Python 3</span>, <span lang="en">on</span><span lang="fr">sur</span> <span lang="en">its own table</span><span lang="fr">sa propre table</span></p>
+  <p class="sound"><span lang="en">All its sounds.</span><span lang="fr">Tous ses sons.</span></p>
+</article>
+</main>
+<footer>
+  <p lang="en">The games belong to their authors, who publish them freely: the plugin does not include them. The plugin is free software (GPL 3 or later).</p>
+  <p lang="fr">Les jeux appartiennent à leurs auteurs, qui les publient gratuitement : le plugin ne les contient pas. Le plugin est un logiciel libre (GPL 3 ou suivante).</p>
+  <p><a href="https://github.com/Le-Syl21/vpx-pyprocgame">GitHub</a></p>
+</footer>
+</div>
+<script>
+(function(){
+  var root=document.documentElement, btns=document.querySelectorAll('.flags button');
+  function set(l){
+    root.lang=l;
+    btns.forEach(function(b){b.setAttribute('aria-pressed', b.dataset.set===l?'true':'false')});
+    try{localStorage.setItem('lang',l)}catch(e){}
+  }
+  var q=new URLSearchParams(location.search).get('lang'), s=null;
+  try{s=localStorage.getItem('lang')}catch(e){}
+  set(q==='fr'||q==='en'?q:(s||((navigator.language||'').slice(0,2)==='fr'?'fr':'en')));
+  btns.forEach(function(b){b.addEventListener('click',function(){set(b.dataset.set)})});
+})();
+</script>
+</body>
+</html>

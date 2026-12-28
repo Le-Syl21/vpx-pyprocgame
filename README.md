@@ -8,7 +8,7 @@ Since 2009, owners of real pinball machines have been replacing their electronic
 
 This plugin plays them in Visual Pinball X 10.9, **in the tables you already have, without changing their script**, on Windows, Linux and macOS.
 
-[![Cactus Canyon Continued in Visual Pinball](docs/cactus-canyon-continued.webp)](docs/films/cactus-canyon-continued.mp4)
+[![Cactus Canyon Continued in Visual Pinball](docs/cactus-canyon-continued.webp)](https://le-syl21.github.io/vpx-pyprocgame/#cactus-canyon-continued)
 
 *Cactus Canyon Continued, played by the plugin. Click for the film with the sound.*
 
@@ -55,28 +55,28 @@ If a folder holds several tables, use `pyprocgame/<name of the table file>/` for
 
 | | |
 |---|---|
-| [![Judge Dredd: Deadworld Mod 2](docs/judge-dredd-deadworld.webp)](docs/films/judge-dredd-deadworld.mp4) | [![F-14 2.0](docs/f-14-tomcat-2.webp)](docs/films/f-14-tomcat-2.mp4) |
-| [Judge Dredd: Deadworld Mod 2](docs/films/judge-dredd-deadworld.mp4) | [F-14 2.0](docs/films/f-14-tomcat-2.mp4) |
-| [![Whirlwind V2](docs/whirlwind-v2.webp)](docs/films/whirlwind-v2.mp4) | [![Earthshaker Aftershock](docs/earthshaker-aftershock.webp)](docs/films/earthshaker-aftershock.mp4) |
-| [Whirlwind V2](docs/films/whirlwind-v2.mp4) | [Earthshaker Aftershock](docs/films/earthshaker-aftershock.mp4) |
+| [![Judge Dredd: Deadworld Mod 2](docs/judge-dredd-deadworld.webp)](https://le-syl21.github.io/vpx-pyprocgame/#judge-dredd-deadworld) | [![F-14 2.0](docs/f-14-tomcat-2.webp)](https://le-syl21.github.io/vpx-pyprocgame/#f-14-tomcat-2) |
+| [Judge Dredd: Deadworld Mod 2](https://le-syl21.github.io/vpx-pyprocgame/#judge-dredd-deadworld) | [F-14 2.0](https://le-syl21.github.io/vpx-pyprocgame/#f-14-tomcat-2) |
+| [![Whirlwind V2](docs/whirlwind-v2.webp)](https://le-syl21.github.io/vpx-pyprocgame/#whirlwind-v2) | [![Earthshaker Aftershock](docs/earthshaker-aftershock.webp)](https://le-syl21.github.io/vpx-pyprocgame/#earthshaker-aftershock) |
+| [Whirlwind V2](https://le-syl21.github.io/vpx-pyprocgame/#whirlwind-v2) | [Earthshaker Aftershock](https://le-syl21.github.io/vpx-pyprocgame/#earthshaker-aftershock) |
 
-Each game has its film in the table below. They are recorded live in Visual Pinball on a Mac, with all the sounds: the ball, the flippers, and the music of the game when its author published it. A small program plays, not very well.
+Each game has its film: [**watch them all here**](https://le-syl21.github.io/vpx-pyprocgame/). They are recorded live in Visual Pinball on a Mac, with all the sounds: the ball, the flippers, and the music of the game when its author published it. A small program plays, not very well.
 
 The games are not included: they belong to their authors, who publish them freely. Download them from the links; [this page](docs/GAMES.md) tells what to take for each one. The tables are the usual ones, from the usual sites.
 
 | Game | By | Table | State | Sound of the game | Film |
 |---|---|---|---|---|---|
-| [Cactus Canyon Continued](https://github.com/CarnyPriest/CCCforVP) | Eric Priepke, Visual Pinball version by CarnyPriest | Cactus Canyon (Bally 1998) | plays | complete | [▶](docs/films/cactus-canyon-continued.mp4) |
-| [Judge Dredd: Deadworld Mod 2](https://github.com/clempo2/JD2-pyprocgame) | clempo2, on the game of Gerry Stellenberg | Judge Dredd (Bally 1993) | plays | complete | [▶](docs/films/judge-dredd-deadworld.mp4) |
+| [Cactus Canyon Continued](https://github.com/CarnyPriest/CCCforVP) | Eric Priepke, Visual Pinball version by CarnyPriest | Cactus Canyon (Bally 1998) | plays | complete | [▶](https://le-syl21.github.io/vpx-pyprocgame/#cactus-canyon-continued) |
+| [Judge Dredd: Deadworld Mod 2](https://github.com/clempo2/JD2-pyprocgame) | clempo2, on the game of Gerry Stellenberg | Judge Dredd (Bally 1993) | plays | complete | [▶](https://le-syl21.github.io/vpx-pyprocgame/#judge-dredd-deadworld) |
 | [the same with SkeletonGame](https://github.com/clempo2/JD2-SkeletonGame) | clempo2 | Judge Dredd (Bally 1993) | plays | complete |  |
-| [Judge Dredd](https://github.com/preble/JD-pyprocgame) | Gerry Stellenberg, Adam Preble | Judge Dredd (Bally 1993) | plays | complete | [▶](docs/films/judge-dredd.mp4) |
-| [F-14 2.0](https://github.com/Snux/F14-P-ROC) | Mark Sunnucks | F-14 Tomcat (Williams 1987) | plays | music, voices and effects; 4 effects not published | [▶](docs/films/f-14-tomcat-2.mp4) |
-| [Whirlwind V2](https://github.com/mypinballs/whirlwind) | Jim Askey (myPinballs) | Whirlwind (Williams 1990) | plays | not published | [▶](docs/films/whirlwind-v2.mp4) |
-| [Earthshaker Aftershock](https://github.com/scottdanesi/earthshaker-aftershock) | Scott Danesi | Earthshaker (Williams 1989) | plays | not published | [▶](docs/films/earthshaker-aftershock.mp4) |
-| [Grand Lizard](https://github.com/kneissl/GrandLizard) | kneissl | Grand Lizard (Williams 1986) | plays | music and effects; 1 effect not published | [▶](docs/films/grand-lizard.mp4) |
-| [Creature](https://github.com/preble/creature) | Adam Preble | Creature from the Black Lagoon (Bally 1992) | plays; a first draft, with few rules | not published | [▶](docs/films/creature.mp4) |
-| [T2 (SkeletonGame example)](https://github.com/mjocean/T2Game) | Michael Ocean | Terminator 2 (Williams 1991) | plays; an example, pictures not published either | not published | [▶](docs/films/terminator-2.mp4) |
-| [SkeletonProc](https://github.com/horseyhorsey/SkeletonGameVisualPinball10) | horseyhorsey | its own, supplied with it | plays; an example | music and effects; 4 not published | [▶](docs/films/skeletonproc.mp4) |
+| [Judge Dredd](https://github.com/preble/JD-pyprocgame) | Gerry Stellenberg, Adam Preble | Judge Dredd (Bally 1993) | plays | complete | [▶](https://le-syl21.github.io/vpx-pyprocgame/#judge-dredd) |
+| [F-14 2.0](https://github.com/Snux/F14-P-ROC) | Mark Sunnucks | F-14 Tomcat (Williams 1987) | plays | music, voices and effects; 4 effects not published | [▶](https://le-syl21.github.io/vpx-pyprocgame/#f-14-tomcat-2) |
+| [Whirlwind V2](https://github.com/mypinballs/whirlwind) | Jim Askey (myPinballs) | Whirlwind (Williams 1990) | plays | not published | [▶](https://le-syl21.github.io/vpx-pyprocgame/#whirlwind-v2) |
+| [Earthshaker Aftershock](https://github.com/scottdanesi/earthshaker-aftershock) | Scott Danesi | Earthshaker (Williams 1989) | plays | not published | [▶](https://le-syl21.github.io/vpx-pyprocgame/#earthshaker-aftershock) |
+| [Grand Lizard](https://github.com/kneissl/GrandLizard) | kneissl | Grand Lizard (Williams 1986) | plays | music and effects; 1 effect not published | [▶](https://le-syl21.github.io/vpx-pyprocgame/#grand-lizard) |
+| [Creature](https://github.com/preble/creature) | Adam Preble | Creature from the Black Lagoon (Bally 1992) | plays; a first draft, with few rules | not published | [▶](https://le-syl21.github.io/vpx-pyprocgame/#creature) |
+| [T2 (SkeletonGame example)](https://github.com/mjocean/T2Game) | Michael Ocean | Terminator 2 (Williams 1991) | plays; an example, pictures not published either | not published | [▶](https://le-syl21.github.io/vpx-pyprocgame/#terminator-2) |
+| [SkeletonProc](https://github.com/horseyhorsey/SkeletonGameVisualPinball10) | horseyhorsey | its own, supplied with it | plays; an example | music and effects; 4 not published | [▶](https://le-syl21.github.io/vpx-pyprocgame/#skeletonproc) |
 
 Not playable for now: Iron Man HD, Pin-Bot, The Addams Family, F-14 Second Sortie and the two Indiana Jones. Their published version is incomplete (whole modules or a private version of the library are missing). If you are the author of one of them, [write to us](https://github.com/Le-Syl21/vpx-pyprocgame/issues): the rest is ready.
 
@@ -88,7 +88,7 @@ You can write your rules **directly in Python 3**. The plugin looks at each file
 
 **The example.** [`examples/snake-byte`](examples/snake-byte) is a small table with a complete game in less than 300 lines of commented Python 3: attract mode, three balls, ball saver, letters to spell, jackpot, bonus, up to four players. Copy it and start from there.
 
-<a href="docs/films/snake-byte.mp4"><img src="docs/snake-byte.webp" width="480" alt="Snake Byte, the example table"></a>
+<a href="https://le-syl21.github.io/vpx-pyprocgame/#snake-byte"><img src="docs/snake-byte.webp" width="480" alt="Snake Byte, the example table"></a>
 
 *Click for the film.*
 
