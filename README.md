@@ -129,7 +129,7 @@ path/to/python package.py out
 
 `tests/vpx.py` plays the example table in the real Visual Pinball, with a program that presses the keys.
 
-`tests/games.py` downloads the published games and plays them on a simulated table. Before each release, both run on Windows, Linux (x64 and ARM) and macOS (Apple Silicon and Intel). The games of the list were played in their tables on macOS.
+`tests/games.py` downloads the published games and plays them on a simulated table. Before each release, both run on Windows, Linux (x64 and ARM) and macOS (Apple Silicon and Intel). The games of the list were played in their tables, with their backglass, on macOS and Linux.
 
 ## Licences
 
