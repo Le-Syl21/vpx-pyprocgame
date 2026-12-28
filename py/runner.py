@@ -434,6 +434,7 @@ def controller(module):
     def loop(self, *a, **k):
         state.game, state.reached = self, True
         log('The game is ready')
+        many_missing()
         while True:
             try:
                 return run_loop(self, *a, **k)
@@ -492,6 +493,12 @@ def lacks(path):
     if path not in missing:
         missing.add(path)
         log('Missing file: %s' % path, WARNING)
+
+
+def many_missing(least=10):
+    """Many games come in two downloads: whoever forgot the second one must understand it from the log."""
+    if len(missing) >= least:
+        log('%d files of this game are missing, %s for example. Its sounds and pictures are often a second download: see https://github.com/Le-Syl21/vpx-pyprocgame/blob/main/docs/GAMES.md' % (len(missing), os.path.basename(sorted(missing)[0])), WARNING)
 
 
 def usual_font(name):
@@ -687,6 +694,9 @@ def run(folder, name, plugin, cache, sys11, python3=None):
         start(folder)
     except Stop:
         pass
+    except Exception:
+        many_missing(1)
+        raise
     finally:
         sys.path[:] = path
         logging.getLogger().handlers.clear()

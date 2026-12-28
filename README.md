@@ -60,7 +60,7 @@ If a folder holds several tables, use `pyprocgame/<name of the table file>/` for
 
 Films with the sound, played by a small program (it does not play well): [Cactus Canyon Continued](docs/films/cactus-canyon-continued.mp4), [T2](docs/films/terminator-2.mp4), [Grand Lizard](docs/films/grand-lizard.mp4), [Snake Byte](docs/films/snake-byte.mp4).
 
-The games are not included: they belong to their authors, who publish them freely. Download them from the links. The tables are the usual ones, from the usual sites.
+The games are not included: they belong to their authors, who publish them freely. Download them from the links; [this page](docs/GAMES.md) tells what to take for each one. The tables are the usual ones, from the usual sites.
 
 | Game | By | Table | State |
 |---|---|---|---|
@@ -96,7 +96,7 @@ pyprocgame/python3/<name of the game>/
 
 Take a file from there, change it, and put it in place of the original in the `pyprocgame` folder of the table. These files start with the line `# vpx-pyprocgame: Python 3 syntax, Python 2 behaviour`: it tells the plugin that divisions, texts and so on must go on behaving as the author meant them. Keep it in the files you take from an old game; don't put it in the ones you write.
 
-**What a game can use**: [pyprocgame](https://pyprocgame.pindev.org) and [SkeletonGame](http://mjocean.github.io/PyProcGameHD-SkeletonGame/) are in the plugin, with the standard modules of Python, PyYAML and Pillow. A game that has its own `procgame` folder uses that one.
+**What a game can use**: [pyprocgame](http://pyprocgame.pindev.org) and [SkeletonGame](http://mjocean.github.io/PyProcGameHD-SkeletonGame/) are in the plugin, with the standard modules of Python, PyYAML and Pillow. A game that has its own `procgame` folder uses that one.
 
 **Wiring.** Tables and games usually agree, because both use the numbers of the manual of the machine. When a game is wired differently, a small file tells which is which: see [`wiring`](wiring/README.md).
 
@@ -121,7 +121,7 @@ path/to/python package.py out
 
 `tests/vpx.py` plays the example table in the real Visual Pinball, with a program that presses the keys.
 
-Before each release, this test runs on Windows, Linux (x64 and ARM) and macOS (Apple Silicon and Intel). The games of the list were played in their tables on macOS.
+`tests/games.py` downloads the published games and plays them on a simulated table. Before each release, both run on Windows, Linux (x64 and ARM) and macOS (Apple Silicon and Intel). The games of the list were played in their tables on macOS.
 
 ## Licences
 

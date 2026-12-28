@@ -53,6 +53,10 @@ jobs:
         run: |
           "$PY" package.py out
           sed -n 's/^version = "\(.*\)"/VERSION=\1/p' plugin.cfg >> "$GITHUB_ENV"
+      - name: The published games, on a simulated table
+        env:
+          PYO3_PYTHON: ${{ env.PY }}
+        run: '"$PY" tests/games.py out/pyprocgame judge-dredd-deadworld judge-dredd-skeletongame f-14 whirlwind earthshaker grand-lizard creature t2 skeletonproc'
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.name }}

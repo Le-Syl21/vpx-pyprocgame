@@ -7,7 +7,7 @@ added to the game or removed from it. A mode answers to the switches by the name
     sw_startButton_active_for_1s    the button has been held for a second
 
 The names of the switches, coils and lamps are those of machine.yaml.
-The documentation of pyprocgame: https://pyprocgame.pindev.org
+The documentation of pyprocgame: http://pyprocgame.pindev.org
 """
 import os
 

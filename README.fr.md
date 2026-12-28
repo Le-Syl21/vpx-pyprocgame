@@ -60,7 +60,7 @@ Si un dossier contient plusieurs tables, utilisez `pyprocgame/<nom du fichier de
 
 Films avec le son, joués par un petit programme (il ne joue pas très bien) : [Cactus Canyon Continued](docs/films/cactus-canyon-continued.mp4), [T2](docs/films/terminator-2.mp4), [Grand Lizard](docs/films/grand-lizard.mp4), [Snake Byte](docs/films/snake-byte.mp4).
 
-Les jeux ne sont pas fournis : ils appartiennent à leurs auteurs, qui les publient gratuitement. Téléchargez-les depuis les liens. Les tables sont celles de tous les jours, sur les sites habituels.
+Les jeux ne sont pas fournis : ils appartiennent à leurs auteurs, qui les publient gratuitement. Téléchargez-les depuis les liens ; [cette page](docs/GAMES.fr.md) dit quoi prendre pour chacun. Les tables sont celles de tous les jours, sur les sites habituels.
 
 | Jeu | Auteur | Table | État |
 |---|---|---|---|
@@ -96,7 +96,7 @@ pyprocgame/python3/<nom du jeu>/
 
 Prenez-y un fichier, modifiez-le, et mettez-le à la place de l'original dans le dossier `pyprocgame` de la table. Ces fichiers commencent par la ligne `# vpx-pyprocgame: Python 3 syntax, Python 2 behaviour` : elle dit au plugin que les divisions, les textes, etc. doivent continuer à se comporter comme l'auteur l'avait prévu. Gardez-la dans les fichiers que vous tirez d'un ancien jeu ; ne la mettez pas dans ceux que vous écrivez.
 
-**Ce qu'un jeu peut utiliser** : [pyprocgame](https://pyprocgame.pindev.org) et [SkeletonGame](http://mjocean.github.io/PyProcGameHD-SkeletonGame/) sont dans le plugin, avec les modules standards de Python, PyYAML et Pillow. Un jeu qui a son propre dossier `procgame` utilise le sien.
+**Ce qu'un jeu peut utiliser** : [pyprocgame](http://pyprocgame.pindev.org) et [SkeletonGame](http://mjocean.github.io/PyProcGameHD-SkeletonGame/) sont dans le plugin, avec les modules standards de Python, PyYAML et Pillow. Un jeu qui a son propre dossier `procgame` utilise le sien.
 
 **Le câblage.** Tables et jeux sont en général d'accord, car les deux utilisent les numéros du manuel de la machine. Quand un jeu est câblé autrement, un petit fichier fait la correspondance : voir [`wiring`](wiring/README.md).
 
@@ -121,7 +121,7 @@ chemin/vers/python package.py out
 
 `tests/vpx.py` joue la table d'exemple dans le vrai Visual Pinball, avec un programme qui appuie sur les touches.
 
-Avant chaque version, cet essai passe sous Windows, Linux (x64 et ARM) et macOS (Apple Silicon et Intel). Les jeux de la liste ont été joués dans leurs tables sous macOS.
+`tests/games.py` télécharge les jeux publiés et les joue sur une table simulée. Avant chaque version, les deux passent sous Windows, Linux (x64 et ARM) et macOS (Apple Silicon et Intel). Les jeux de la liste ont été joués dans leurs tables sous macOS.
 
 ## Licences
 
