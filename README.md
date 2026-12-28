@@ -2,6 +2,8 @@
 
 # P-ROC games for Visual Pinball X
 
+[![Discord](https://img.shields.io/badge/Discord-help%20%26%20questions-5865F2?logo=discord&logoColor=white)](https://discord.gg/tjYBHHgaWV)
+
 Since 2009, owners of real pinball machines have been replacing their electronics with a [P-ROC board](https://www.multimorphic.com/) and rewriting the rules of the game on a computer, in Python. Some of these games are famous: Cactus Canyon Continued finishes the machine that Bally left unfinished, Judge Dredd got new rules and a wizard mode.
 
 This plugin plays them in Visual Pinball X 10.9, **in the tables you already have, without changing their script**, on Windows, Linux and macOS.
