@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """vpx.py VPX PLUGIN OUT [SECONDS] : the example table played in the real Visual Pinball, by a program.
 
-VPX is the program of Visual Pinball, PLUGIN the folder made by package.py. In OUT: the log, and pictures of the screen.
+VPX is the program of Visual Pinball, PLUGIN the folder made by package.py, or - for a VPX that brings the plugin. In OUT: the log, and pictures of the screen.
 The test fails if the game does not start, does not play, or if VPX does not end well."""
 import os
 import re
@@ -30,9 +30,8 @@ ScoreViewWidth = 768
 ScoreViewHeight = 192
 [Frontend]
 SetupDone = 1
-[Plugin.PyProcGame]
-Enable = 1
 """
+ENABLE = '[Plugin.PyProcGame]\nEnable = 1\n'
 
 
 def picture(name):
@@ -49,16 +48,17 @@ def picture(name):
 
 
 def main():
-    vpx, plugin, out = (os.path.abspath(p) for p in sys.argv[1:4])
+    vpx, plugin, out = os.path.abspath(sys.argv[1]), sys.argv[2], os.path.abspath(sys.argv[3])
     seconds = int(sys.argv[4]) if len(sys.argv) > 4 else 60
     shutil.rmtree(out, ignore_errors=True)
     prefs, table = os.path.join(out, 'prefs'), os.path.join(out, 'table')
     os.makedirs(os.path.join(prefs, 'plugins'))
-    shutil.copytree(plugin, os.path.join(prefs, 'plugins', 'pyprocgame'))
+    if plugin != '-':
+        shutil.copytree(plugin, os.path.join(prefs, 'plugins', 'pyprocgame'))
     shutil.copytree(os.path.join(HERE, '..', 'examples', 'snake-byte'), table)
     subprocess.run([sys.executable, os.path.join(HERE, 'bot.py'), os.path.join(table, 'table.vbs'), os.path.join(table, 'Snake Byte.vbs'), '0.83', str(seconds)], check=True)
     with open(os.path.join(prefs, 'VPinballX.ini'), 'w') as f:
-        f.write(INI.format(more=os.environ.get('VPX_INI', '').replace('|', '\n')))
+        f.write(INI.format(more=os.environ.get('VPX_INI', '').replace('|', '\n')) + ('' if plugin == '-' else ENABLE))
     log = os.path.join(prefs, 'vpinball.log')
     start = time.time()
     with open(os.path.join(out, 'output.txt'), 'w') as f:

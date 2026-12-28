@@ -14,6 +14,12 @@ use symphonia::core::{
     meta::MetadataOptions,
 };
 
+fn trace(what: &str, path: &Path, volume: f32) {
+    if *crate::host::TRACE {
+        crate::log(crate::Level::Info, &format!("{:8.3} {what} {} at {volume:.2}", crate::host::HOST.time(), path.display()));
+    }
+}
+
 /// A sound file, decoded while it plays.
 pub struct Clip {
     samples: Mutex<Vec<[i16; 2]>>,
@@ -214,6 +220,7 @@ impl Mixer {
     }
     /// Plays on a free channel, or on the given one; None when they are all busy.
     pub fn play(&mut self, path: &Path, volume: f32, loops: i64, max_ms: u64, fade_ms: u64, channel: Option<usize>) -> Option<usize> {
+        trace("sound", path, volume);
         let n = channel.or_else(|| self.channels.iter().position(Option::is_none)).filter(|n| *n < self.channels.len())?;
         let mut voice = Voice::new(path, self.clip(path), volume, loops, fade_ms, self.rate);
         voice.left = (max_ms > 0).then_some(max_ms as f64 / 1000.0);
@@ -271,6 +278,7 @@ impl Mixer {
         self.clip(path);
     }
     pub fn music_play(&mut self, path: &Path, loops: i64, start: f64, fade_ms: u64) {
+        trace("music", path, self.music_volume);
         let clip = self.clip(path);
         let mut voice = Voice::new(path, clip, 1.0, loops, fade_ms, self.rate);
         voice.at = start.max(0.0) * *voice.clip.rate.lock().unwrap();
@@ -278,6 +286,9 @@ impl Mixer {
         self.music_paused = false;
     }
     pub fn music_stop(&mut self, fade_ms: u64) {
+        if let Some(v) = &self.music {
+            trace("music stops", &v.path, self.music_volume);
+        }
         let rate = self.rate;
         match &mut self.music {
             Some(v) if fade_ms > 0 => v.fade_out(fade_ms, rate),

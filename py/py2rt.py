@@ -52,6 +52,22 @@ cwd = None  # The folder of the game: the one of VPX must not change
 aliases = []  # Folders where a path of another computer (C:\\P-ROC\\shared\\dmd) is looked for
 
 
+def any_case(p):
+    """Upper and lower case were the same on the computer of the author."""
+    if os.sep != '/' or os.path.lexists(p):
+        return p
+    at, rest = ('/', p.strip('/').split('/'))
+    for i, c in enumerate(rest):
+        n = os.path.join(at, c)
+        if not os.path.lexists(n) and c not in ('', '.', '..'):
+            try:
+                n = next(os.path.join(at, e) for e in os.listdir(at) if e.lower() == c.lower())
+            except (StopIteration, OSError):
+                return os.path.join(at, *rest[i:])
+        at = n
+    return at
+
+
 def resolve(p):
     """The real path of a file, whatever the system it was written for."""
     if not isinstance(p, str) or not p:
@@ -73,19 +89,16 @@ def resolve(p):
                         return os.path.join(r, *parts[end:])
         if foreign:
             return q
-    if os.sep == '/':
-        # Upper and lower case were the same on the computer of the author
-        at, rest = ('/', q.strip('/').split('/'))
-        for i, c in enumerate(rest):
-            n = os.path.join(at, c)
-            if not os.path.lexists(n) and c not in ('', '.', '..'):
-                try:
-                    n = next(os.path.join(at, e) for e in os.listdir(at) if e.lower() == c.lower())
-                except (StopIteration, OSError):
-                    return os.path.join(at, *rest[i:])
-            at = n
-        return at
-    return q
+    r = any_case(q)
+    if p[0] not in '/\\' and not os.path.lexists(r):
+        # ./games/jd/sound/x.wav, from the folder where the author started the game: our sound/x.wav
+        parts = [c for c in p.replace('\\', '/').split('/') if c and c not in ('.', '..')]
+        for i in range(len(parts) - 1):  # At least a folder and the file
+            for d in aliases:
+                n = any_case(os.path.join(d, *parts[i:]))
+                if os.path.isfile(n):
+                    return n
+    return r
 
 
 def paths(module, *names, count=1):

@@ -807,8 +807,6 @@ fn controller_members() -> Vec<MemberDef> {
             HOST.pause(boolean(&a[0]));
             Value::None
         }),
-        // The game has its own clock, that stops with the pause
-        (c"TimeFence", c"void", &[c"double"], |_| Value::None),
         (c"Switch", c"bool", &[c"int"], |a| Value::Bool(usize::try_from(int(&a[0])).is_ok_and(|n| HOST.switch(n)))),
         (c"Switch", c"void", &[c"int", c"bool"], |a| {
             if let Ok(n) = usize::try_from(int(&a[0])) {
@@ -1105,4 +1103,18 @@ pub unsafe extern "C" fn PyProcGamePluginUnload() {
     }
     LOGGER.store(std::ptr::null_mut(), Ordering::Release);
     API.store(std::ptr::null_mut(), Ordering::Release);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// VPX takes the first member that fits: a second one would never be called.
+    #[test]
+    fn each_member_is_declared_once() {
+        let mut seen = std::collections::HashSet::new();
+        for (name, kind, args, _) in controller_members() {
+            assert!(seen.insert((name, kind == c"void", args.len())), "{name:?} with {} arguments is declared twice", args.len());
+        }
+    }
 }

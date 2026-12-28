@@ -82,7 +82,7 @@ pub struct Host {
 }
 pub type Table = Box<dyn FnMut(f64) + Send>;
 
-/// PYPROCGAME_TRACE=1 writes every switch and every coil in the log.
+/// PYPROCGAME_TRACE=1 writes every switch, every coil and every sound in the log.
 pub static TRACE: LazyLock<bool> = LazyLock::new(|| std::env::var_os("PYPROCGAME_TRACE").is_some());
 
 pub static HOST: LazyLock<Host> = LazyLock::new(|| Host {
