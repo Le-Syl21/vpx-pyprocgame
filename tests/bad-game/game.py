@@ -76,6 +76,29 @@ def database():
     return r
 
 
+def busy_database():
+    """Written by the game, and at the same time by what saves it."""
+    import sqlite3
+    import time
+    import vpxfiles
+    before, vpxfiles.PAUSE = vpxfiles.PAUSE, 0.001
+    p = os.path.join(HERE, 'config', 'counts.db')
+    c = sqlite3.connect(p)
+    end = time.time() + 3
+    n = 0
+    while time.time() < end:
+        c.execute('insert into counts values (?)', (n,))
+        n += 1
+        if n % 7 == 0:
+            c.commit()
+        c.execute('select count(*) from counts').fetchall()
+    c.commit()
+    c.close()
+    vpxfiles.PAUSE = before
+    c = sqlite3.connect(p)
+    return c.execute('select count(*) from counts').fetchall() == [(n + 1,)] and c.execute('pragma integrity_check').fetchall()[0][0] == 'ok'
+
+
 def texts():
     """All the ways to open a file."""
     p = os.path.join(HERE, 'config', 'notes.txt')
@@ -110,7 +133,7 @@ def texts():
 
 def good():
     os.makedirs(os.path.join(HERE, 'config'), exist_ok=True)
-    for f in (scores, copies, threads, libraries, texts, database):
+    for f in (scores, copies, threads, libraries, texts, database, busy_database):
         try:
             print('GAME %s: %s' % (f.__name__, 'works' if f() else 'FAILS'))
         except BaseException as e:

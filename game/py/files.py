@@ -115,6 +115,8 @@ def access(real):
 # ---- Databases --------------------------------------------------------------------------------------------
 
 databases = weakref.WeakSet()
+busy = threading.RLock()
+turning = []
 PAUSE = 2.0  # Seconds between two copies on the disk: some games count each switch
 
 
@@ -126,24 +128,21 @@ def connect(sqlite3, path, *a, factory=None, **k):
     vpxhost.file_close(vpxhost.file_open(path, KEEP))  # Refused now rather than later
     base = factory or sqlite3.Connection
 
+    def kept(f):
+        """Alone, `turn` looks at the databases too. Then what the function changed is written."""
+        def g(self, *a):
+            with busy:
+                r = f(self, *a)
+                (self if isinstance(self, Database) else self.connection).keep()
+                return r
+        return g
+
     class Cursor(sqlite3.Cursor):
-        def execute(self, *a):
-            r = super().execute(*a)
-            self.connection.keep()
-            return r
-
-        def executemany(self, *a):
-            r = super().executemany(*a)
-            self.connection.keep()
-            return r
-
-        def executescript(self, *a):
-            r = super().executescript(*a)
-            self.connection.keep()
-            return r
+        execute, executemany, executescript = kept(sqlite3.Cursor.execute), kept(sqlite3.Cursor.executemany), kept(sqlite3.Cursor.executescript)
 
     class Database(base):
-        kept, last = None, 0.0
+        saved, last = None, 0.0
+        commit, __exit__ = kept(base.commit), kept(base.__exit__)
 
         def cursor(self, factory=Cursor):
             return super().cursor(factory)
@@ -155,29 +154,22 @@ def connect(sqlite3, path, *a, factory=None, **k):
             return self.total_changes, c.execute('pragma schema_version').fetchone()[0]
 
         def keep(self, at_once=False):
-            if self.kept is None or self.in_transaction or (now := self.now()) == self.kept or not (at_once or real_time() - self.last > PAUSE):
-                return
-            with open_(path + '.new', 'wb') as f:
-                f.write(self.serialize())
-            vpxhost.file_change('rename', path + '.new', path)
-            self.kept, self.last = now, real_time()
-
-        def commit(self):
-            super().commit()
-            self.keep()
-
-        def __exit__(self, *a):
-            r = super().__exit__(*a)
-            self.keep()
-            return r
+            with busy:
+                if self.saved is None or self.in_transaction or (now := self.now()) == self.saved or not (at_once or real_time() - self.last > PAUSE):
+                    return
+                with open_(path + '.new', 'wb') as f:
+                    f.write(self.serialize())
+                vpxhost.file_change('rename', path + '.new', path)
+                self.saved, self.last = now, real_time()
 
         def close(self):
-            if self.kept is not None:
-                if self.in_transaction:
-                    self.rollback()
-                self.keep(True)
-                self.kept = None
-            super().close()
+            with busy:
+                if self.saved is not None:
+                    if self.in_transaction:
+                        self.rollback()
+                    self.keep(True)
+                    self.saved = None
+                super().close()
 
     k['check_same_thread'] = False  # `turn` writes them too
     d = sqlite3.connect(':memory:', *a, factory=Database, **k)
@@ -187,9 +179,10 @@ def connect(sqlite3, path, *a, factory=None, **k):
         content[18:20] = b'\1\1'  # With a journal beside it, that a database in memory cannot have
     if content:
         d.deserialize(bytes(content))
-    d.kept = d.now()
-    if not databases:
-        threading.Thread(target=turn, daemon=True).start()
+    d.saved = d.now()
+    if not turning:
+        turning.append(threading.Thread(target=turn, daemon=True))
+        turning[0].start()
     databases.add(d)
     return d
 

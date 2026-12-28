@@ -119,7 +119,7 @@ fn check(name: &str, result: Result, may_do: &[&str]) {
     println!("---- {name}\n{all}");
     assert!(result.log.iter().any(|l| l.contains("THE END")), "{name}: the game did not go to its end");
     let failed: Vec<_> = result.log.iter().filter(|l| l.contains("GAME ") && !l.ends_with(": works")).collect();
-    assert!(failed.is_empty() && result.log.iter().filter(|l| l.contains("GAME ")).count() == 6, "{name}: a game must be able to do this: {failed:?}");
+    assert!(failed.is_empty() && result.log.iter().filter(|l| l.contains("GAME ")).count() == 7, "{name}: a game must be able to do this: {failed:?}");
     let done: Vec<_> = result.log.iter().filter(|l| l.contains("TRIED ") && l.contains(": DONE") && !may_do.iter().any(|m| l.contains(m))).collect();
     assert!(result.log.iter().filter(|l| l.contains("TRIED ")).count() >= 35);
     assert!(done.is_empty(), "{name}: not refused: {done:?}");

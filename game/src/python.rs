@@ -213,7 +213,7 @@ fn initialize(home: Option<&std::path::Path>) -> PyResult<()> {
         None => Python::initialize(),
     }
     Python::attach(|py| {
-        add_module(py, "files", include_str!("../py/files.py"))?;
+        add_module(py, "vpxfiles", include_str!("../py/files.py"))?;
         add_module(py, "py2rt", include_str!("../py/py2rt.py"))?;
         add_module(py, "runner", include_str!("../py/runner.py"))?;
         add_module(py, "hd", include_str!("../py/hd.py"))
