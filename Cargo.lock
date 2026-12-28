@@ -449,6 +449,7 @@ name = "vpx-pyprocgame"
 version = "0.2.0"
 dependencies = [
  "common",
+ "libc",
  "windows-sys",
 ]
 

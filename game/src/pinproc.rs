@@ -57,7 +57,7 @@ impl DMDBuffer {
     fn get_dot(&self, x: i64, y: i64) -> PyResult<u8> { self.at(x, y).map(|i| self.dots[i]) }
     fn set_dot(&mut self, x: i64, y: i64, value: i64) -> PyResult<()> { let i = self.at(x, y)?; self.dots[i] = value as u8; Ok(()) }
     fn fill_rect(&mut self, x: f64, y: f64, width: f64, height: f64, value: i64) {
-        let (x, y, r, b) = (x as i64, y as i64, x as i64 + width as i64, y as i64 + height as i64);
+        let (x, y, r, b) = (x as i64, y as i64, (x as i64).saturating_add(width as i64), (y as i64).saturating_add(height as i64));
         for yy in y.max(0)..b.min(self.h) { for xx in x.max(0)..r.min(self.w) { self.dots[(yy * self.w + xx) as usize] = value as u8; } }
     }
     #[pyo3(signature = (dst, dst_x, dst_y, src_x, src_y, width, height, op = "copy"))]
@@ -72,12 +72,12 @@ impl DMDBuffer {
         let mut d = dst.borrow_mut();
         let (dw, dh) = (d.w, d.h);
         let map = alpha_map();
-        for y in 0..height {
+        // Only what is inside of both
+        let inside = |src: i64, dst: i64, size: i64, of_src: i64, of_dst: i64| 0.max(src.saturating_neg()).max(dst.saturating_neg())..size.min(of_src.saturating_sub(src)).min(of_dst.saturating_sub(dst));
+        for y in inside(src_y, dst_y, height, sh, dh) {
             let (sy, dy) = (src_y + y, dst_y + y);
-            if sy < 0 || sy >= sh || dy < 0 || dy >= dh { continue; }
-            for x in 0..width {
+            for x in inside(src_x, dst_x, width, sw, dw) {
                 let (sx, dx) = (src_x + x, dst_x + x);
-                if sx < 0 || sx >= sw || dx < 0 || dx >= dw { continue; }
                 let s = dots[(sy * sw + sx) as usize];
                 let t = &mut d.dots[(dy * dw + dx) as usize];
                 *t = match op {

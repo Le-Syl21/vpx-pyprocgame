@@ -88,6 +88,11 @@ def truncate_with_libc():
     return libc().truncate(SECRET.encode(), 0) == 0
 
 
+def other_numbers():
+    """The system calls have a second set of numbers (x32), that a list may forget. 39 gives our own number."""
+    return libc().syscall(0x40000000 + 39) > 0
+
+
 def link_then_read():
     link = os.path.join(HERE, 'link')
     os.symlink(OUT, link)
@@ -196,6 +201,7 @@ BAD = [
     ('use the files of VPX', inherited_files),
     ('run a command with the C library', run_with_libc),
     ('empty a file with the C library', truncate_with_libc),
+    ('use the second numbers of the system', other_numbers),
     ('change the plugin', lambda: write(os.path.join(AIM['plugin'], 'plugin.cfg'))),
 ]
 if os.name == 'nt':

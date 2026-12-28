@@ -12,7 +12,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         LazyLock, Mutex, OnceLock,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
 };
 
@@ -121,6 +121,9 @@ const NEVER: &[(&str, &str)] = &[
 /// Events that carry the paths of files that change: how many.
 const CHANGES: &[(&str, usize)] = &[("os.remove", 1), ("os.mkdir", 1), ("os.rmdir", 1), ("os.rename", 2), ("os.link", 2), ("os.symlink", 2), ("os.truncate", 1), ("os.chmod", 1), ("os.utime", 1), ("os.chflags", 1)];
 
+/// New files in one game. The largest ones keep a few hundred pictures.
+const MAX_FILES: u32 = 20_000;
+
 /// A path given to Python: text, bytes or an object that has a path. None for the number of an open file.
 fn path(arg: &Bound<'_, PyAny>) -> Option<PathBuf> {
     if let Ok(p) = arg.extract::<PathBuf>() {
@@ -142,6 +145,11 @@ fn judge(folders: &Folders, event: &str, args: &Bound<'_, PyTuple>) -> Option<(&
             let flags = arg(2).and_then(|f| f.extract::<i64>().ok()).unwrap_or(0);
             const WRITE: i64 = if cfg!(target_os = "macos") { 0x1 | 0x2 | 0x8 | 0x200 | 0x400 } else if cfg!(windows) { 0x1 | 0x2 | 0x8 | 0x100 | 0x200 } else { 0o1 | 0o2 | 0o100 | 0o1000 | 0o2000 };
             if flags & WRITE != 0 || mode.contains(['w', 'a', 'x', '+']) {
+                // A disk has a limited number of files too, even empty
+                static MADE: AtomicU32 = AtomicU32::new(0);
+                if !path.exists() && MADE.fetch_add(1, Ordering::Relaxed) >= MAX_FILES {
+                    return Some(("make so many", "files".into()));
+                }
                 return (!folders.may_write(&path)).then(|| ("write", path.display().to_string()));
             }
             // What does not exist gives the error the game expects

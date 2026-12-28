@@ -33,7 +33,7 @@ def clone(repository, to):
 
 def main():
     plugin = os.path.abspath(sys.argv[1])
-    subprocess.run(['cargo', 'build', '-q', '--release', '--bin', 'simulate'], cwd=os.path.join(HERE, '..'), check=True)
+    subprocess.run(['cargo', 'build', '-q', '--release', '-p', 'pyprocgame-game', '--bin', 'simulate'], cwd=os.path.join(HERE, '..'), check=True)
     program = os.path.join(HERE, '..', 'target', 'release', 'simulate' + ('.exe' if sys.platform == 'win32' else ''))
     env = dict(os.environ, PATH=plugin + os.pathsep + os.environ['PATH'])
     env.pop('PYTHONHOME', None)

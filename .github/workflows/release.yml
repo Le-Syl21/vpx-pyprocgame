@@ -56,11 +56,16 @@ jobs:
           D=$(dirname "$PY")
           if [ "$RUNNER_OS" = Windows ]; then export PYTHONHOME="$D" PATH="$(cygpath -u "$D"):$PATH"
           else export PYTHONHOME="$(dirname "$D")" LD_LIBRARY_PATH="$D/../lib" DYLD_LIBRARY_PATH="$D/../lib"; fi
-          cargo test --release --lib
+          cargo test --release --workspace --lib
       - name: Package
         run: |
           "$PY" package.py out
           sed -n 's/^version = "\(.*\)"/VERSION=\1/p' plugin.cfg >> "$GITHUB_ENV"
+      # tests/bad-game tries to leave its folder, to run programs, to use the network, to fill the computer...
+      - name: Games that attack, refused by this system
+        env:
+          PYO3_PYTHON: ${{ env.PY }}
+        run: PYPROCGAME_PACKAGE=out/pyprocgame cargo test --release --no-fail-fast --test isolation --test attacks -- --nocapture
       - name: The published games, on a simulated table
         env:
           PYO3_PYTHON: ${{ env.PY }}
@@ -113,8 +118,9 @@ jobs:
         run: |
           set -euo pipefail
           # Every library, the ones of Python and Pillow too: Apple refuses the whole package for a single one
-          find in -type f \( -name '*.dylib' -o -name '*.so' \) > list
-          echo "$(wc -l < list) libraries"; test "$(wc -l < list)" -ge 100
+          find in -type f \( -name '*.dylib' -o -name '*.so' -o -name pyprocgame-game \) > list
+          echo "$(wc -l < list) files"; test "$(wc -l < list)" -ge 100; test "$(grep -c 'pyprocgame-game$' list)" = 2
+          chmod +x in/*/pyprocgame/pyprocgame-game
           while read -r f; do codesign --force --options runtime --timestamp --sign "$IDENTITY" "$f"; done < list
           while read -r f; do codesign --verify --strict "$f"; done < list
           ditto -c -k in "$RUNNER_TEMP/notarise.zip"
@@ -127,7 +133,7 @@ jobs:
             test $n -lt 3; sleep 120
           done
           # No ticket can be stapled to a library: macOS asks Apple, and so does this check
-          for f in in/*/pyprocgame/libvpx_pyprocgame.dylib; do
+          for f in in/*/pyprocgame/libvpx_pyprocgame.dylib in/*/pyprocgame/pyprocgame-game; do
             for n in 1 2 3 4 5; do codesign --verify -R=notarized --check-notarization "$f" && break; test $n -lt 5; sleep 30; done
           done
       - uses: actions/upload-artifact@v6

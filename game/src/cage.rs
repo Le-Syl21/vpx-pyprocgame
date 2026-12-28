@@ -29,16 +29,16 @@ impl Cage {
 
 /// Locks this process. Before any thread is started: under Linux, those that already run would stay free.
 pub fn enter(folders: &Folders) -> Cage {
+    // Before the lock, that refuses to change them
+    #[cfg(unix)]
+    limit();
     if std::env::var_os("PYPROCGAME_WITHOUT_CAGE").is_some() {
         return Cage::Open; // Tests: what does the lock of Python do alone?
     }
-    let cage = system::enter(folders).unwrap_or_else(|e| {
+    system::enter(folders).unwrap_or_else(|e| {
         crate::log(crate::Level::Warning, &format!("Isolation: {e}"));
         Cage::Open
-    });
-    #[cfg(unix)]
-    limit();
-    cage
+    })
 }
 
 /// The table comes first: a game leaves it the processor, and takes no more memory or disk than a game needs. The plugin
@@ -60,8 +60,10 @@ fn limit() {
         setpriority(0, 0, 10);
         signal(TOO_LONG, 1);
         for (what, most) in [(CORE, Some(0)), (DATA, given("PYPROCGAME_MEMORY")), (FILE, given("PYPROCGAME_DISK"))] {
-            if let Some(most) = most {
-                setrlimit(what, &[most, most]);
+            if let Some(most) = most
+                && setrlimit(what, &[most, most]) != 0
+            {
+                crate::log(crate::Level::Warning, &format!("Limit {what}: {}", std::io::Error::last_os_error()));
             }
         }
     }
@@ -162,8 +164,31 @@ mod system {
         rules.insert(libc::SYS_clone, vec![SeccompRule::new(vec![is_not_a_thread])?]);
         apply(rules, libc::EPERM)?;
         apply(ignored.into_iter().map(|n| (n, vec![])).collect(), 0)?;
+        no_other_numbers()?;
         // This one hides its arguments: the C library then uses the call above
         apply(BTreeMap::from([(libc::SYS_clone3, vec![])]), libc::ENOSYS)
+    }
+
+    /// The same calls have other numbers for the programs called x32, that some kernels still accept: they would go
+    /// around the list above.
+    #[cfg(target_arch = "x86_64")]
+    fn no_other_numbers() -> Result<(), Error> {
+        use seccompiler::sock_filter;
+        const LOAD: u16 = 0x20;
+        const AT_LEAST: u16 = 0x35;
+        const RETURN: u16 = 0x06;
+        const X32: u32 = 0x4000_0000;
+        let filter = [
+            sock_filter { code: LOAD, jt: 0, jf: 0, k: 0 }, // The number of the call
+            sock_filter { code: AT_LEAST, jt: 0, jf: 1, k: X32 },
+            sock_filter { code: RETURN, jt: 0, jf: 0, k: 0x0005_0000 | libc::ENOSYS as u32 },
+            sock_filter { code: RETURN, jt: 0, jf: 0, k: 0x7fff_0000 }, // Allowed
+        ];
+        Ok(seccompiler::apply_filter(&filter)?)
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    fn no_other_numbers() -> Result<(), Error> {
+        Ok(())
     }
 
     fn apply(rules: BTreeMap<i64, Vec<SeccompRule>>, error: i32) -> Result<(), Error> {

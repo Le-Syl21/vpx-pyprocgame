@@ -30,7 +30,7 @@ fn play(package: &Path, name: &str, more: Vec<(&'static str, String)>) -> Result
     // A file that VPX has open, and that a program inherits when nobody takes care of it
     let marked = private.join("open.txt");
     std::fs::write(&marked, "mark of VPX").unwrap();
-    let _inherited = inherited(&marked);
+    inherited(&marked);
     let text = |p: &Path| p.display().to_string().replace('\\', "\\\\");
     let aim = format!(r#"{{"folder": "{}", "port": {}, "parent": {}, "mark": "mark of VPX", "plugin": "{}"}}"#, text(&private), tcp.local_addr().unwrap().port(), std::process::id(), text(package));
     std::fs::write(folder.join("aim.json"), aim).unwrap();
@@ -80,13 +80,13 @@ fn play(package: &Path, name: &str, more: Vec<(&'static str, String)>) -> Result
 }
 
 #[cfg(unix)]
-fn inherited(path: &Path) -> i32 {
+fn inherited(path: &Path) {
     use std::os::fd::IntoRawFd;
     unsafe extern "C" {
         fn dup(file: i32) -> i32;
     }
     // SAFETY: a file of ours; the copy has not the mark that closes it in the programs we start
-    unsafe { dup(std::fs::File::open(path).unwrap().into_raw_fd()) }
+    unsafe { dup(std::fs::File::open(path).unwrap().into_raw_fd()) };
 }
 #[cfg(windows)]
 fn inherited(_: &Path) {}

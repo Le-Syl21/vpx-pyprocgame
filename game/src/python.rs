@@ -184,6 +184,7 @@ unsafe fn start_isolated(home: &std::path::Path) -> PyResult<()> {
         let field = &raw mut config.home;
         let mut status = PyConfig_SetString(&mut config, field, wide.as_ptr().cast());
         config.site_import = 0;
+        config.write_bytecode = 0; // The folder of the plugin is not for a game to change
         config.install_signal_handlers = 0;
         if PyStatus_Exception(status) == 0 {
             status = Py_InitializeFromConfig(&config);

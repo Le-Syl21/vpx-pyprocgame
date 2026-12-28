@@ -18,7 +18,8 @@ pub struct Order {
     pub more: Vec<(&'static str, String)>,
 }
 
-/// What a game may take of the computer, in bytes. The largest one, with all its pictures, stays far below.
+/// What a game may take of the computer, in bytes. Measured on eleven games: 138 MB at most, 40 for most of them, and
+/// 9 MB written.
 #[derive(Clone, Copy)]
 pub struct Limits {
     pub memory: u64,
@@ -27,7 +28,7 @@ pub struct Limits {
 }
 impl Default for Limits {
     fn default() -> Self {
-        Self { memory: 3 << 30, disk: 1 << 30 }
+        Self { memory: 512 << 20, disk: 256 << 20 }
     }
 }
 
@@ -50,7 +51,7 @@ pub use system::Process;
 
 /// The variables a game needs. The others may hold secrets.
 fn variables(order: &Order) -> Vec<(OsString, OsString)> {
-    const KEPT: &[&str] = &["HOME", "LANG", "PYPROCGAME_TRACE", "PYPROCGAME_SEED", "USERPROFILE", "SystemRoot", "SystemDrive", "WINDIR"];
+    const KEPT: &[&str] = &["HOME", "LANG", "PYPROCGAME_TRACE", "PYPROCGAME_SEED", "USERPROFILE", "LOCALAPPDATA", "TEMP", "TMP", "SystemRoot", "SystemDrive", "WINDIR"];
     let kept = KEPT.iter().filter_map(|k| Some((OsString::from(k), std::env::var_os(k)?)));
     let limits = [("PYPROCGAME_MEMORY", order.limits.memory), ("PYPROCGAME_DISK", order.limits.disk)].map(|(k, v)| (k.into(), v.to_string().into()));
     kept.chain(limits).chain(order.more.iter().map(|(k, v)| (k.into(), v.into()))).collect()
@@ -68,6 +69,21 @@ pub fn launch(order: &Order) -> io::Result<Program> {
 pub fn program(plugin: &Path) -> PathBuf {
     plugin.join(if cfg!(windows) { "pyprocgame-game.exe" } else { "pyprocgame-game" })
 }
+
+/// For the thread that writes to a game. When a program is gone, writing in its pipe is an error, but also a signal that
+/// ends the one who writes: VPX. Here only the error is left.
+#[cfg(unix)]
+pub fn survive_closed_pipes() {
+    // SAFETY: a set of signals, for this thread only
+    unsafe {
+        let mut set = std::mem::zeroed::<libc::sigset_t>();
+        libc::sigemptyset(&mut set);
+        libc::sigaddset(&mut set, libc::SIGPIPE);
+        libc::pthread_sigmask(libc::SIG_BLOCK, &set, std::ptr::null_mut());
+    }
+}
+#[cfg(windows)]
+pub fn survive_closed_pipes() {}
 
 #[cfg(unix)]
 mod system {

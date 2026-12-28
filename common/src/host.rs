@@ -271,19 +271,24 @@ pub const PALETTE: [[u8; 3]; 17] = [
     [255, 0, 0], [0, 230, 0], [255, 235, 30], [40, 80, 255], [255, 140, 0], [0, 225, 225], [255, 0, 230], [255, 255, 255],
 ];
 
-const RING: usize = 16;
+/// Enough for the reader to finish; the frames of the HD games are fifty times larger, and shown less often.
+const fn ring(size: usize) -> usize {
+    if size > 256 << 10 { 6 } else { 16 }
+}
+/// All the frames of all the sizes: two sizes of the largest display. Never freed, so never more.
+const MAX_MEMORY: usize = 96 << 20;
 
 /// A size and a format of display, with its last frames. Never freed: VPX may still be reading one.
 pub struct Frames {
     pub width: usize,
     pub height: usize,
     pub format: u32,
-    ring: [UnsafeCell<Box<[u8]>>; RING],
+    ring: Box<[UnsafeCell<Box<[u8]>>]>,
     /// Position in the ring of the last frame, and its number
     last: AtomicUsize,
     number: AtomicU32,
 }
-// SAFETY: one thread writes, always in the oldest buffer; a reader has the time of RING - 1 frames to read its own
+// SAFETY: one thread writes, always in the oldest buffer; a reader has the time of all the others to read its own
 unsafe impl Sync for Frames {}
 
 pub struct Display {
@@ -324,11 +329,14 @@ impl Display {
                 let mut kinds = self.kinds.lock().unwrap();
                 match kinds.iter().copied().find(same) {
                     Some(f) => f,
-                    // Never freed: a game that changes the size of its display all the time is no longer followed
-                    None if kinds.len() >= 32 => return false,
+                    // A game that changes the size of its display all the time is no longer followed
                     None => {
                         let size = width * height * if format == DISPLAY_LUM32F { 4 } else { 3 };
-                        let ring = std::array::from_fn(|_| UnsafeCell::new(vec![0; size].into_boxed_slice()));
+                        let used: usize = kinds.iter().map(|f| f.ring.len() * f.last().len()).sum();
+                        if kinds.len() >= 32 || used + ring(size) * size > MAX_MEMORY {
+                            return false;
+                        }
+                        let ring = (0..ring(size)).map(|_| UnsafeCell::new(vec![0; size].into_boxed_slice())).collect();
                         let f: &'static Frames = Box::leak(Box::new(Frames { width, height, format, ring, last: AtomicUsize::new(0), number: AtomicU32::new(0) }));
                         kinds.push(f);
                         f
@@ -336,7 +344,7 @@ impl Display {
                 }
             }
         };
-        let next = (frames.last.load(Ordering::Relaxed) + 1) % RING;
+        let next = (frames.last.load(Ordering::Relaxed) + 1) % frames.ring.len();
         // SAFETY: see Frames
         let out = unsafe { &mut *frames.ring[next].get() };
         match kind {

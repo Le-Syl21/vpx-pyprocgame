@@ -396,7 +396,7 @@ pending = {}  # id of a file -> what `print x,` left: a space before the next te
 
 def print_(*a, file=None, sep=' ', end='\n'):
     out = sys.stdout if file is None else file
-    if out is None or getattr(out, 'full', False):  # No console in a Windows application
+    if out is None:  # No console in a Windows application
         return
     text = sep.join(str(v) for v in a)
     owner = isinstance(out, File)

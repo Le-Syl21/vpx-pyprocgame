@@ -164,6 +164,11 @@ impl Pace {
     }
 }
 
+/// A game writes one line at a time, without the codes of a terminal: it cannot make a line that looks like one of VPX.
+fn one_line(text: &str) -> String {
+    text.trim_end().chars().map(|c| if c.is_control() && c != '\t' { ' ' } else { c }).collect()
+}
+
 /// Counts what is read.
 struct Counted<R>(R, usize);
 impl<R: Read> Read for Counted<R> {
@@ -176,6 +181,7 @@ impl<R: Read> Read for Counted<R> {
 
 /// Tells the game what changes on the table.
 fn tell(input: Box<dyn Write + Send>, start: Start) {
+    launch::survive_closed_pipes();
     let mut to = BufWriter::new(input);
     let mut numbering = HOST.numbering();
     let mut first = vec![ToGame::Start(Box::new(start)), ToGame::Switches((0..SWITCHES).map(|n| HOST.switch(n)).collect()), ToGame::Numbering(numbering), ToGame::Pause(HOST.paused())];
@@ -230,9 +236,9 @@ fn listen(output: Box<dyn Read + Send>, rate: f64, journal: Option<Journal>, mut
                 }
                 (lines, written) = (lines + 1, written + text.len());
                 silent = lines > MAX_LINES || written > MAX_LOG;
-                log(level, if silent { "The game writes too much: the rest is left out" } else { &text });
+                log(level, &if silent { "The game writes too much: the rest is left out".into() } else { one_line(&text) });
             }
-            FromGame::Note(line) => match journal.as_ref().map(|j| j.say(&line)) {
+            FromGame::Note(line) => match journal.as_ref().map(|j| j.say(&one_line(&line))) {
                 Some(Said::Closed) => log(Level::Warning, "The game says too much: its own log is closed"),
                 Some(Said::RunAway) => {
                     log(Level::Error, "The game was stopped: it runs away, thousands of lines per second in its log");
