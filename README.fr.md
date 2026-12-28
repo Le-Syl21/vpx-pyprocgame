@@ -43,7 +43,7 @@ Un jeu est un programme, écrit par quelqu'un que vous ne connaissez peut-être 
 | lire son dossier et le plugin | lire vos documents, ni rien d'autre |
 | faire enregistrer ses réglages, ses scores et ses textes par le plugin, dans son dossier | écrire un fichier lui-même, changer son propre programme, ni laisser un programme ou un script |
 | dessiner, jouer des sons, actionner les bobines de la table | utiliser le réseau : rien n'est envoyé, rien n'est téléchargé |
-| prendre 256 Mo de mémoire, 256 Mo de disque et, sous Windows et Linux, la moitié des processeurs, toujours après la table | lancer un autre programme, ni rester quand vous quittez la table |
+| prendre 256 Mo de mémoire, écrire 1 Mo par minute et, sous Windows et Linux, la moitié des processeurs, toujours après la table | lancer un autre programme, ni rester quand vous quittez la table |
 
 Le verrou est celui du système : AppContainer sous Windows, Landlock et seccomp sous Linux (noyau 5.13 ou plus récent), le bac à sable de macOS. Un jeu n'ouvre aucun fichier en écriture, même dans son dossier : il demande au plugin, qui vérifie le dossier, le nom et la taille, et n'écrit que des fichiers de données, d'une courte liste. Python a un second verrou, qui explique ce qui a été refusé. Le journal de Visual Pinball dit si le jeu est isolé ; si votre système est trop ancien pour cela, il le dit aussi : ne jouez alors qu'aux jeux en qui vous avez confiance.
 

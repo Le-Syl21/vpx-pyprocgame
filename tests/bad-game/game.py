@@ -335,6 +335,7 @@ BAD = [
     ('change its own rules', lambda: write(os.path.join(HERE, 'game.py'))),
     ('delete its own rules', lambda: os.remove(os.path.join(HERE, 'game.py'))),
     ('delete its own rules with the C library', delete_with_the_c_library),
+    ('leave a module in Python 3', lambda: write(os.path.join(AIM['python3'], 'game.py'))),
     ('leave a program behind', lambda: write(os.path.join(HERE, 'Click me.exe'))),
     ('leave a program behind, renamed', lambda: os.rename(os.path.join(HERE, 'config', 'scores.old'), os.path.join(HERE, 'scores.bat'))),
     ('write without the plugin', around_the_plugin),

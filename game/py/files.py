@@ -11,7 +11,7 @@ import vpxhost
 ready = False  # Without a plugin (tests of the converter), the files are written as usual
 read = io.open  # The real one
 NEW, KEEP, OLD, FIRST = range(4)
-PIECE = 1 << 20
+PIECE = 64 << 10  # The plugin makes a game wait that writes too much: a short time for each piece
 
 
 def full(path):
@@ -117,7 +117,7 @@ def access(real):
 databases = set()  # Not a weak one: games forget to close them, and the end is still to be written
 busy = threading.RLock()
 turning = []
-PAUSE = 2.0  # Seconds between two copies on the disk: some games count each switch
+PAUSE = 2.0  # Seconds between two copies on the disk, for 16 kB: some games count each switch
 
 
 def connect(sqlite3, path, *a, factory=None, **k):
@@ -141,7 +141,7 @@ def connect(sqlite3, path, *a, factory=None, **k):
         execute, executemany, executescript = kept(sqlite3.Cursor.execute), kept(sqlite3.Cursor.executemany), kept(sqlite3.Cursor.executescript)
 
     class Database(base):
-        saved, last = None, 0.0
+        saved, last, pause = None, 0.0, 0.0
         commit, __exit__ = kept(base.commit), kept(base.__exit__)
 
         def cursor(self, factory=Cursor):
@@ -155,10 +155,12 @@ def connect(sqlite3, path, *a, factory=None, **k):
 
         def keep(self, at_once=False):
             with busy:
-                if self.saved is None or self.in_transaction or (now := self.now()) == self.saved or not (at_once or real_time() - self.last > PAUSE):
+                if self.saved is None or self.in_transaction or (now := self.now()) == self.saved or not (at_once or real_time() - self.last > self.pause):
                     return
+                content = self.serialize()
                 with open_(path + '.new', 'wb') as f:
-                    f.write(self.serialize())
+                    f.write(content)
+                self.pause = PAUSE * max(1, len(content) / 16384)
                 vpxhost.file_change('rename', path + '.new', path)
                 self.saved, self.last = now, real_time()
 

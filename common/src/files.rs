@@ -7,7 +7,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{self, ErrorKind, Seek, SeekFrom, Write},
     path::{Component, Path, PathBuf},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// What a game asks. It waits for the answer before it asks anything else.
@@ -21,6 +21,8 @@ pub enum Ask {
     MakeFolder { path: String },
     RemoveFolder { path: String },
     Rename { from: String, to: String },
+    /// The Python 3 version of the game is written, and the game is about to start: nobody writes a module there any more
+    Converted,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum How {
@@ -112,29 +114,65 @@ fn real(path: &Path) -> Option<PathBuf> {
     }
 }
 
-/// What a game may add in one evening, whatever it asks.
+/// What a game may add to its data in one evening, whatever it asks.
 const MOST: i64 = 256 << 20;
-/// New files and folders. Most games make two or three.
-const MOST_FILES: usize = 2_000;
+/// How fast: as much as a log, after a first piece. The games seen write 8 kB.
+const PER_MINUTE: f64 = (1 << 20) as f64;
+const AT_ONCE: f64 = (4 << 20) as f64;
+/// New files and folders of data: the games seen make two.
+const MOST_FILES: i64 = 100;
+/// The converted modules come from this program and not from the game: 4 MB and 181 files for the largest one.
+const MOST_CONVERTED: i64 = 64 << 20;
+const MOST_MODULES: i64 = 1_000;
 const MOST_OPEN: usize = 64;
-/// Written again and again in the same files, beyond the first `MOST`: a disk wears out.
-const PACE: u64 = 1 << 20;
+
+/// What was added in the folders of a kind since the start: what is replaced or deleted does not count any more.
+#[derive(Default)]
+struct Added {
+    bytes: i64,
+    files: i64,
+}
 
 /// Writes the files of one game.
 pub struct Keeper {
     folders: Vec<(PathBuf, Holds)>,
-    open: HashMap<u32, (File, PathBuf)>,
+    open: HashMap<u32, (File, PathBuf, Holds)>,
     last: u32,
-    /// How much larger its folders are than when it started
-    added: i64,
-    made: usize,
-    written: u64,
+    data: Added,
+    converted: Added,
+    /// What the game may write now without waiting, in bytes, and since when
+    left: f64,
+    since: Instant,
+    slow: bool,
     said: HashSet<String>,
 }
 impl Keeper {
     pub fn new(folders: impl IntoIterator<Item = (PathBuf, Holds)>) -> Self {
         let folders = folders.into_iter().filter_map(|(p, h)| Some((p.canonicalize().ok()?, h))).collect();
-        Self { folders, open: HashMap::new(), last: 0, added: 0, made: 0, written: 0, said: HashSet::new() }
+        Self { folders, open: HashMap::new(), last: 0, data: Added::default(), converted: Added::default(), left: AT_ONCE, since: Instant::now(), slow: false, said: HashSet::new() }
+    }
+
+    /// How long the game must wait for its answer: it writes no faster than a log. The caller waits, and not the plugin.
+    pub fn delay(&mut self) -> Duration {
+        self.left = (self.left + self.since.elapsed().as_secs_f64() * PER_MINUTE / 60.0).min(AT_ONCE);
+        self.since = Instant::now();
+        if self.left >= 0.0 {
+            return Duration::ZERO;
+        }
+        if !std::mem::replace(&mut self.slow, true) {
+            log(Level::Warning, "The game writes too much: from now on 1 MB per minute");
+        }
+        Duration::from_secs_f64(-self.left * 60.0 / PER_MINUTE)
+    }
+
+    fn added(&mut self, holds: Holds) -> &mut Added {
+        if holds == Holds::Data { &mut self.data } else { &mut self.converted }
+    }
+    /// Is there room for so many bytes and files more?
+    fn room(&mut self, holds: Holds, bytes: i64, files: i64) -> Result<(), Refusal> {
+        let (most_bytes, most_files) = if holds == Holds::Data { (MOST, MOST_FILES) } else { (MOST_CONVERTED, MOST_MODULES) };
+        let a = self.added(holds);
+        if (bytes > 0 && a.bytes.saturating_add(bytes) > most_bytes) || (files > 0 && a.files + files > most_files) { Err(Refusal::FULL) } else { Ok(()) }
     }
 
     /// Does what the game asks, if it may.
@@ -147,6 +185,7 @@ impl Keeper {
                 Ask::Remove { path } | Ask::RemoveFolder { path } => ("delete", path.clone()),
                 Ask::MakeFolder { path } => ("make the folder", path.clone()),
                 Ask::Rename { from, to } => ("rename", format!("{from} to {to}")),
+                Ask::Converted => ("close", String::new()),
             };
             let path: String = path.chars().filter(|c| !c.is_control()).take(300).collect();
             let why = if why == Refusal::FULL { ": it has written too much" } else { "" };
@@ -162,70 +201,84 @@ impl Keeper {
         match ask {
             Ask::Open { path, how } => self.open(path, *how),
             Ask::Write { file, at, bytes } => {
-                let (f, _) = self.open.get_mut(file).ok_or(Refusal::FAILED)?;
+                let (f, _, holds) = self.open.get(file).ok_or(Refusal::FAILED)?;
+                let holds = *holds;
                 let end = at.checked_add(bytes.len() as u64).filter(|e| *e <= i64::MAX as u64).ok_or(Refusal::FULL)?;
                 let more = (end as i64 - f.metadata()?.len() as i64).max(0);
-                if self.added.saturating_add(more) > MOST {
-                    return Err(Refusal::FULL);
-                }
+                self.room(holds, more, 0)?;
+                let mut f = &self.open[file].0;
                 f.seek(SeekFrom::Start(*at))?;
                 f.write_all(bytes)?;
-                self.added += more;
-                self.written += bytes.len() as u64;
-                if self.written > MOST as u64 {
-                    // Only the game waits
-                    std::thread::sleep(Duration::from_secs_f64(bytes.len() as f64 / PACE as f64).min(Duration::from_secs(1)));
+                self.added(holds).bytes += more;
+                if holds == Holds::Data {
+                    self.left -= (bytes.len() as i64).max(more) as f64;
                 }
                 Ok(0)
             }
             Ask::Cut { file, size } => {
-                let (f, _) = self.open.get(file).ok_or(Refusal::FAILED)?;
+                let (f, _, holds) = self.open.get(file).ok_or(Refusal::FAILED)?;
+                let holds = *holds;
                 let more = i64::try_from(*size).map_err(|_| Refusal::FULL)? - f.metadata()?.len() as i64;
-                if more > 0 && self.added.saturating_add(more) > MOST {
-                    return Err(Refusal::FULL);
+                self.room(holds, more, 0)?;
+                self.open[file].0.set_len(*size)?;
+                self.added(holds).bytes += more;
+                if holds == Holds::Data {
+                    self.left -= more.max(0) as f64;
                 }
-                f.set_len(*size)?;
-                self.added += more;
                 Ok(0)
             }
             Ask::Close { file } => self.open.remove(file).map(|_| 0).ok_or(Refusal::FAILED),
             Ask::Remove { path } => {
-                let path = self.file(path)?;
+                let (path, holds) = self.file(path)?;
                 let size = fs::symlink_metadata(&path)?.len() as i64;
                 fs::remove_file(path)?;
-                self.added -= size;
+                let a = self.added(holds);
+                (a.bytes, a.files) = (a.bytes - size, a.files - 1);
                 Ok(0)
             }
             Ask::MakeFolder { path } => {
-                let (path, _) = self.inside(path)?;
-                self.room()?;
+                let (path, holds) = self.inside(path)?;
+                self.room(holds, 0, 1)?;
                 fs::create_dir(path)?;
-                self.made += 1;
+                self.added(holds).files += 1;
                 Ok(0)
             }
             Ask::RemoveFolder { path } => {
-                fs::remove_dir(self.inside(path)?.0)?; // Only an empty one
+                let (path, holds) = self.inside(path)?;
+                fs::remove_dir(path)?; // Only an empty one
+                self.added(holds).files -= 1;
                 Ok(0)
             }
             Ask::Rename { from, to } => {
-                let (from, to) = (self.file(from)?, self.file(to)?);
+                let ((from, holds), (to, same)) = (self.file(from)?, self.file(to)?);
+                if holds != same {
+                    return Err(Refusal::NOT_ALLOWED);
+                }
                 fs::symlink_metadata(&from)?;
-                let lost = fs::symlink_metadata(&to).map_or(0, |m| m.len() as i64);
+                let lost = if from == to { None } else { fs::symlink_metadata(&to).ok() };
                 fs::rename(from, to)?;
-                self.added -= lost;
+                if let Some(lost) = lost {
+                    let a = self.added(holds);
+                    (a.bytes, a.files) = (a.bytes - lost.len() as i64, a.files - 1);
+                }
+                Ok(0)
+            }
+            Ask::Converted => {
+                self.folders.retain(|(_, h)| *h != Holds::Python);
+                self.open.retain(|_, f| f.2 != Holds::Python);
                 Ok(0)
             }
         }
     }
 
     fn open(&mut self, path: &str, how: How) -> Answer {
-        let path = self.file(path)?;
+        let (path, holds) = self.file(path)?;
         let old = fs::symlink_metadata(&path).ok().map(|m| m.len() as i64);
         if self.open.len() >= MOST_OPEN {
             return Err(Refusal::FAILED);
         }
         if old.is_none() && how != How::Old {
-            self.room()?;
+            self.room(holds, 0, 1)?;
         }
         let mut options = OpenOptions::new();
         options.write(true);
@@ -237,21 +290,17 @@ impl Keeper {
         };
         let file = options.open(&path)?;
         match old {
-            None => self.made += 1,
-            Some(size) if how == How::New => self.added -= size,
+            None => self.added(holds).files += 1,
+            Some(size) if how == How::New => self.added(holds).bytes -= size,
             Some(_) => {}
         }
         self.last = self.last.wrapping_add(1).max(1);
-        self.open.insert(self.last, (file, path));
+        self.open.insert(self.last, (file, path, holds));
         Ok(self.last)
     }
 
-    fn room(&self) -> Result<(), Refusal> {
-        if self.made < MOST_FILES { Ok(()) } else { Err(Refusal::FULL) }
-    }
-
     /// The path of a file that the game may write: an ordinary one, or none yet, with a name that is allowed.
-    fn file(&self, path: &str) -> Result<PathBuf, Refusal> {
+    fn file(&self, path: &str) -> Result<(PathBuf, Holds), Refusal> {
         let (path, holds) = self.inside(path)?;
         let deep = path.parent().is_none_or(|p| self.folders.iter().all(|(f, _)| f != p));
         if !path.file_name().and_then(|n| n.to_str()).is_some_and(|n| holds.allows(n, deep)) {
@@ -260,7 +309,7 @@ impl Keeper {
         match fs::symlink_metadata(&path) {
             Ok(m) if m.is_dir() => Err(Refusal::A_FOLDER),
             Ok(m) if !m.is_file() => Err(Refusal::NOT_ALLOWED),
-            _ => Ok(path),
+            _ => Ok((path, holds)),
         }
     }
 
@@ -327,12 +376,20 @@ mod tests {
         assert_eq!(k.answer(&Ask::RemoveFolder { path: p.at("game/config") }), Err(Refusal::THERE));
         assert_eq!(k.answer(&Ask::Remove { path: p.at("game/config/scores.yaml.bak") }), Ok(0));
         assert_eq!(k.answer(&Ask::RemoveFolder { path: p.at("game/config") }), Ok(0));
-        assert_eq!(k.added, 0);
+        assert_eq!((k.data.bytes, k.data.files), (0, 0));
         for name in ["game_data.yaml.bak", "audits_store.db", "SCORES.TXT", "highscores", "switch-record-1.txt"] {
             assert_eq!(write(&mut k, p.at(&format!("game/{name}")), How::New, 0, b"x"), Ok(0), "{name}");
         }
         assert_eq!(write(&mut k, p.at("cache/0123456789abcdef0123456789abcdef"), How::New, 0, b"x"), Ok(0));
+        // The Python 3 version, before the game starts, and never after
+        let open = k.answer(&Ask::Open { path: p.at("python3/open.py"), how: How::New }).unwrap();
         assert_eq!(write(&mut k, p.at("python3/game.py"), How::New, 0, b"x"), Ok(0));
+        assert_eq!(k.answer(&Ask::Converted), Ok(0));
+        assert_eq!(write(&mut k, p.at("python3/game.py"), How::New, 0, b"bad"), NO);
+        assert_eq!(k.answer(&Ask::Write { file: open, at: 0, bytes: b"bad".to_vec() }), Err(Refusal::FAILED));
+        assert_eq!(fs::read(p.at("python3/game.py")).unwrap(), b"x");
+        assert_eq!(write(&mut k, p.at("game/highscores"), How::New, 0, b"y"), Ok(0));
+        assert_eq!(k.delay(), Duration::ZERO);
     }
 
     #[test]
@@ -380,6 +437,44 @@ mod tests {
         assert_eq!(fs::read_dir(p.at("private")).unwrap().count(), 1);
     }
 
+    /// A database is written again every two seconds, a whole evening long: a new file each time, that takes the place
+    /// of the one before.
+    #[test]
+    fn a_file_that_is_replaced_is_not_a_new_one() {
+        let p = Place::new("replaced");
+        let mut k = p.keeper();
+        for turn in 0..5_000 {
+            assert_eq!(write(&mut k, p.at("game/counts.db.new"), How::New, 0, b"x"), Ok(0), "turn {turn}");
+            assert_eq!(k.answer(&Ask::Rename { from: p.at("game/counts.db.new"), to: p.at("game/counts.db") }), Ok(0));
+        }
+        for turn in 0..5_000 {
+            assert_eq!(write(&mut k, p.at("game/once.txt"), How::New, 0, b"x"), Ok(0), "turn {turn}");
+            assert_eq!(k.answer(&Ask::Remove { path: p.at("game/once.txt") }), Ok(0));
+        }
+    }
+
+    #[test]
+    fn a_game_writes_no_faster_than_a_log() {
+        let p = Place::new("pace");
+        let mut k = p.keeper();
+        let (piece, seconds) = (vec![0; 1 << 20], |d: Duration| d.as_secs_f64().round());
+        for _ in 0..20 {
+            assert_eq!(write(&mut k, p.at("cache/0123456789abcdef0123456789abcdef"), How::New, 0, &piece), Ok(0));
+        }
+        for _ in 0..4 {
+            assert_eq!(write(&mut k, p.at("game/a.dat"), How::New, 0, &piece), Ok(0));
+        }
+        assert!(k.delay() < Duration::from_secs(1), "the first 4 MB, and the converted modules, do not wait");
+        assert_eq!(write(&mut k, p.at("game/a.dat"), How::New, 0, &piece), Ok(0));
+        assert!((58.0..=60.0).contains(&seconds(k.delay())), "then 1 MB per minute");
+        k.since -= Duration::from_secs(30);
+        assert!((28.0..=30.0).contains(&seconds(k.delay())));
+        k.since -= Duration::from_secs(3600);
+        assert_eq!((k.delay(), k.left), (Duration::ZERO, AT_ONCE), "what was not used is not kept beyond the first piece");
+        assert_eq!(write(&mut k, p.at("game/a.dat"), How::New, 10 << 20, b"x"), Ok(0));
+        assert!(k.delay() > Duration::from_secs(300), "a hole counts");
+    }
+
     #[test]
     fn a_game_does_not_fill_the_disk() {
         let p = Place::new("full");
@@ -395,7 +490,7 @@ mod tests {
         let open = (0..100).filter(|n| k.answer(&Ask::Open { path: p.at(&format!("game/{n}.txt")), how: How::New }).is_ok()).count();
         assert_eq!(open, MOST_OPEN - 1);
         k.open.clear();
-        k.made = MOST_FILES;
+        k.data.files = MOST_FILES;
         assert_eq!(write(&mut k, p.at("game/more.txt"), How::New, 0, b"x"), Err(Refusal::FULL));
         assert_eq!(k.answer(&Ask::MakeFolder { path: p.at("game/more") }), Err(Refusal::FULL));
     }

@@ -80,7 +80,13 @@ pub fn run(order: &Order, start: Start, journal: Option<Journal>, record: Option
     }));
     thread("files", Box::new(move || {
         for ask in asked {
-            if !HOST.answer(keeper.answer(&ask)) {
+            let answer = keeper.answer(&ask);
+            // The game waits, not VPX: neither while it plays, nor when it ends the game
+            let until = Instant::now() + keeper.delay();
+            while is_running() && Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            if !HOST.answer(answer) {
                 break; // It does not read the answers: the next question ends it
             }
         }

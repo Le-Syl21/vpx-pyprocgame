@@ -731,6 +731,7 @@ def run(folder, name, plugin, cache, sys11, python3=None):
                 log('The Python 3 version of the game is in %s' % python3)
         except Exception as e:
             log('The Python 3 version of the game was not written: %s' % e, WARNING)
+    vpxhost.file_converted()  # From here on, the plugin takes no more module in that folder
     if os.environ.get('PYPROCGAME_SEED'):  # Tests: two runs must be the same
         import random
         random.seed(int(os.environ['PYPROCGAME_SEED']))

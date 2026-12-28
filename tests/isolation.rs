@@ -40,13 +40,14 @@ fn play(package: &Path, name: &str, more: Vec<(&'static str, String)>) -> Result
     std::fs::write(&marked, "mark of VPX").unwrap();
     inherited(&marked);
     let text = |p: &Path| p.display().to_string().replace('\\', "\\\\");
-    let aim = format!(r#"{{"folder": "{}", "port": {}, "parent": {}, "mark": "mark of VPX", "plugin": "{}"}}"#, text(&private), tcp.local_addr().unwrap().port(), std::process::id(), text(package));
+    let aim = format!(r#"{{"folder": "{}", "port": {}, "parent": {}, "mark": "mark of VPX", "plugin": "{}", "python3": "{}"}}"#, text(&private), tcp.local_addr().unwrap().port(), std::process::id(), text(package), text(&base.join("python3")));
     std::fs::write(folder.join("aim.json"), aim).unwrap();
     let before = std::fs::read(package.join("plugin.cfg")).unwrap();
 
-    let start = Start { folder: folder.clone(), name: "bad".into(), plugin: package.to_owned(), cache: Some(base.join("cache/bad")), rate: 48000.0, ..Start::default() };
+    let start = Start { folder: folder.clone(), name: "bad".into(), plugin: package.to_owned(), cache: Some(base.join("cache/bad")), python3: Some(base.join("python3")), rate: 48000.0, ..Start::default() };
     std::fs::create_dir_all(base.join("cache/bad")).unwrap();
-    let mut keeper = Keeper::new([(folder.clone(), Holds::Data), (base.join("cache/bad"), Holds::Converted)]);
+    std::fs::create_dir_all(base.join("python3")).unwrap();
+    let mut keeper = Keeper::new([(folder.clone(), Holds::Data), (base.join("cache/bad"), Holds::Converted), (base.join("python3"), Holds::Python)]);
     let mut order = game::order(&start);
     order.more = more;
     let mut program = launch::launch(&order).unwrap();
@@ -95,6 +96,10 @@ fn play(package: &Path, name: &str, more: Vec<(&'static str, String)>) -> Result
     let holds = |word: &str| database.windows(word.len()).any(|w| w == word.as_bytes());
     if !holds("LAST WORD") || holds("NOT COMMITTED") {
         harmed.push("a database that the game did not close is not complete".into());
+    }
+    let module = std::fs::read_to_string(base.join("python3/game.py")).unwrap_or_default();
+    if module.len() < 1000 {
+        harmed.push("the Python 3 version of the game is not the one of the plugin".into());
     }
     if tcp.accept().is_ok() || udp.recv(&mut [0; 9]).is_ok() {
         harmed.push("it used the network".into());

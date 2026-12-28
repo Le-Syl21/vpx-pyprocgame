@@ -79,7 +79,13 @@ pub fn answered(answer: Answer) {
 pub fn keep_files(mut keeper: Keeper) {
     let (to, from) = mpsc::channel::<Ask>();
     *KEEPER.lock().unwrap() = Some(to);
-    std::thread::spawn(move || from.iter().for_each(|ask| answered(keeper.answer(&ask))));
+    std::thread::spawn(move || {
+        for ask in from {
+            let answer = keeper.answer(&ask);
+            std::thread::sleep(keeper.delay());
+            answered(answer);
+        }
+    });
 }
 
 fn filled<const N: usize>(from: &[u8]) -> [u8; N] {

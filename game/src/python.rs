@@ -69,6 +69,11 @@ pub mod vpxhost {
     fn file_close(py: Python<'_>, file: u32) -> PyResult<()> {
         asked(py, Ask::Close { file }, "").map(|_| ())
     }
+    /// The Python 3 version of the game is written: the game starts.
+    #[pyfunction]
+    fn file_converted(py: Python<'_>) -> PyResult<()> {
+        asked(py, Ask::Converted, "").map(|_| ())
+    }
     #[pyfunction]
     fn file_change(py: Python<'_>, what: &str, path: &str, to: &str) -> PyResult<()> {
         let of = |path: &str| path.to_owned();

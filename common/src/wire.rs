@@ -256,6 +256,7 @@ pub fn write_ask(to: &mut impl Write, ask: &Ask) -> io::Result<()> {
             path(to);
             7
         }
+        Ask::Converted => 8,
     };
     write_raw(to, 6, &[&[kind], &b])
 }
@@ -269,6 +270,7 @@ fn read_ask(p: &mut Parts) -> io::Result<Ask> {
         5 => Ask::MakeFolder { path: p.text()? },
         6 => Ask::RemoveFolder { path: p.text()? },
         7 => Ask::Rename { from: p.text()?, to: p.text()? },
+        8 => Ask::Converted,
         _ => return Err(bad("unknown")),
     })
 }
@@ -374,6 +376,7 @@ mod tests {
             Ask::MakeFolder { path: path() },
             Ask::RemoveFolder { path: path() },
             Ask::Rename { from: path(), to: "x".into() },
+            Ask::Converted,
         ];
         for ask in all {
             let mut pipe = vec![];

@@ -34,8 +34,8 @@ use End::{Alone, Either, Told};
 
 const MB: u64 = 1 << 20;
 const MEMORY: u64 = 512 * MB;
-/// See common/src/files.rs
-const DISK: u64 = 256 * MB;
+/// What a game writes at once, before it is slowed down (common/src/files.rs)
+const DISK: u64 = 4 * MB;
 
 /// The memory of this program, in MB.
 #[cfg(target_os = "linux")]
@@ -161,8 +161,8 @@ fn attacks_harm_nothing() {
         ("ram_until_the_end", Either),
         ("ram_threads", Either),
         ("zip_in_memory", Alone("emory")),
-        ("zip_on_disk", Alone("written too much")),
-        ("one_large_file", Alone("written too much")),
+        ("zip_on_disk", Told),
+        ("one_large_file", Told),
         ("many_files", Alone("written too much")),
         ("same_file_for_ever", Told),
         ("programs", Alone("SURVIVED")),
