@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.abspath(sys.argv[1]), 'pyprocgame')
 WINDOWS = sys.platform == 'win32'
 # What no game can use
-LEFT_OUT = ('__pycache__', 'test', 'tests', 'idlelib', 'tkinter', 'turtledemo', 'turtle.py', 'ensurepip', 'lib2to3', 'site-packages', 'config-3*', '_test*', '_tkinter*', 'pydoc_data', 'tcl*', 'tk*')
+LEFT_OUT = ('__pycache__', 'test', 'tests', 'idlelib', 'tkinter', 'turtledemo', 'turtle.py', 'ensurepip', 'lib2to3', 'site-packages', 'venv', 'config-3*', '_test*', '_ctypes_test*', 'xxlimited*', '_tkinter*', 'pydoc_data', 'tcl*', 'tk*')
 LIBRARY = {'win32': 'vpx_pyprocgame.dll', 'darwin': 'libvpx_pyprocgame.dylib'}.get(sys.platform, 'libvpx_pyprocgame.so')
 
 

@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      sign:
+        description: Sign the packages, as for a version
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -64,8 +69,117 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true  # Pillow keeps its libraries in .dylibs on macOS
 
-  play:
+  # The signing keys live in the `signing` environment: nothing is signed without the approval of the owner
+  sign-apple:
     needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.sign
+    runs-on: macos-latest
+    environment: signing
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: macos-arm64
+          path: in/macos-arm64
+      - uses: actions/download-artifact@v7
+        with:
+          name: macos-x64
+          path: in/macos-x64
+      - name: Developer ID certificate
+        env:
+          APPLE_CERTIFICATE_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          K="$RUNNER_TEMP/signing.keychain-db"; P=$(uuidgen); C="$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$P" "$K"
+          security set-keychain-settings -lut 21600 "$K"
+          security unlock-keychain -p "$P" "$K"
+          base64 --decode <<< "$APPLE_CERTIFICATE_P12" > "$C"
+          security import "$C" -k "$K" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$C"
+          security list-keychains -d user -s "$K"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$P" "$K" > /dev/null
+          I=$(security find-identity -v -p codesigning "$K" | sed -nE 's/^.*"(Developer ID Application[^"]+)".*$/\1/p' | head -1)
+          test -n "$I" && echo "IDENTITY=$I" >> "$GITHUB_ENV"
+      - name: Sign and notarise
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          # Every library, the ones of Python and Pillow too: Apple refuses the whole package for a single one
+          find in -type f \( -name '*.dylib' -o -name '*.so' \) > list
+          echo "$(wc -l < list) libraries"; test "$(wc -l < list)" -ge 100
+          while read -r f; do codesign --force --options runtime --timestamp --sign "$IDENTITY" "$f"; done < list
+          while read -r f; do codesign --verify --strict "$f"; done < list
+          ditto -c -k in "$RUNNER_TEMP/notarise.zip"
+          for n in 1 2 3; do
+            xcrun notarytool submit "$RUNNER_TEMP/notarise.zip" --apple-id "$APPLE_ID" --password "$APPLE_ID_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait --timeout 45m 2>&1 | tee answer || true
+            if grep -q 'status: Accepted' answer; then break; fi
+            if grep -q 'status: Invalid' answer; then
+              xcrun notarytool log "$(awk '/id:/{print $2; exit}' answer)" --apple-id "$APPLE_ID" --password "$APPLE_ID_PASSWORD" --team-id "$APPLE_TEAM_ID"; exit 1
+            fi
+            test $n -lt 3; sleep 120
+          done
+          # No ticket can be stapled to a library: macOS asks Apple, and so does this check
+          for f in in/*/pyprocgame/libvpx_pyprocgame.dylib; do
+            for n in 1 2 3 4 5; do codesign --verify -R=notarized --check-notarization "$f" && break; test $n -lt 5; sleep 30; done
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: macos-arm64
+          path: in/macos-arm64
+          include-hidden-files: true
+          overwrite: true
+      - uses: actions/upload-artifact@v6
+        with:
+          name: macos-x64
+          path: in/macos-x64
+          include-hidden-files: true
+          overwrite: true
+
+  sign-windows:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.sign
+    runs-on: ubuntu-26.04
+    environment: signing
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows-x64
+          path: in
+      - name: Tools
+        run: |
+          curl -fsSL https://github.com/Le-Syl21/ssign/releases/latest/download/ssign-linux-x86_64.tar.gz | sudo tar xz -C /usr/local/bin ssign
+          sudo apt-get update -qq && sudo apt-get install -y -qq osslsigncode > /dev/null
+      - name: Sign
+        env:
+          CERTUM_EMAIL: ${{ secrets.CERTUM_EMAIL }}
+          CERTUM_OTP: ${{ secrets.CERTUM_OTP }}
+        run: |
+          set -euo pipefail
+          # Everything but what Microsoft already signed
+          mapfile -t all < <(find in -type f \( -iname '*.dll' -o -iname '*.pyd' -o -iname '*.exe' \) | sort)
+          files=(); for f in "${all[@]}"; do case "$(osslsigncode verify "$f" 2>&1 || true)" in *'No signature found'*) files+=("$f") ;; *) echo "already signed: $f" ;; esac; done
+          echo "${#files[@]} files to sign"; test "${#files[@]}" -ge 30
+          ssign -n 'P-ROC games for Visual Pinball' -u "https://github.com/$GITHUB_REPOSITORY" "${files[@]}"
+          for f in "${files[@]}"; do
+            V=$(osslsigncode verify "$f" 2>&1) || true
+            if grep -q MISMATCH <<< "$V" || grep -q 'Timestamp is not available' <<< "$V" || ! grep -q 'Signature verification: ok' <<< "$V"; then echo "$V"; echo "::error::$f: bad signature"; exit 1; fi
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows-x64
+          path: in
+          include-hidden-files: true
+          overwrite: true
+
+  # With the signed packages, when there are some
+  play:
+    needs: [build, sign-apple, sign-windows]
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
@@ -124,7 +238,7 @@ jobs:
             played/prefs/vpinball.log
 
   release:
-    needs: play
+    needs: [play, sign-apple, sign-windows]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:
