@@ -45,7 +45,7 @@ Un jeu est un programme, écrit par quelqu'un que vous ne connaissez peut-être 
 | dessiner, jouer des sons, actionner les bobines de la table | utiliser le réseau : rien n'est envoyé, rien n'est téléchargé |
 | prendre 256 Mo de mémoire, 256 Mo de disque et, sous Windows et Linux, la moitié des processeurs, toujours après la table | lancer un autre programme, ni rester quand vous quittez la table |
 
-Le verrou est celui du système : AppContainer sous Windows, Landlock et seccomp sous Linux (noyau 5.13 ou plus récent), le bac à sable de macOS. Python en a un second, qui explique ce qui a été refusé. Le journal de Visual Pinball dit si le jeu est isolé ; si votre système est trop ancien pour cela, il le dit aussi : ne jouez alors qu'aux jeux en qui vous avez confiance.
+Le verrou est celui du système : AppContainer sous Windows, Landlock et seccomp sous Linux (noyau 5.13 ou plus récent), le bac à sable de macOS. Python en a un second, qui explique ce qui a été refusé, et qui empêche d'écrire des programmes et des scripts dans le dossier du jeu : le système ne les distingue pas des données. Le journal de Visual Pinball dit si le jeu est isolé ; si votre système est trop ancien pour cela, il le dit aussi : ne jouez alors qu'aux jeux en qui vous avez confiance.
 
 Avant chaque version, un mauvais jeu essaie sur chaque système de voler un fichier, de lancer une commande, de télécharger, et de remplir la mémoire, le disque ou l'afficheur : voir [`tests/bad-game`](tests/bad-game). Aucun verrou n'est parfait : si vous trouvez une sortie, [ouvrez une issue](https://github.com/Le-Syl21/vpx-pyprocgame/issues).
 

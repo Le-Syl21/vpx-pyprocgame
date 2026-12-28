@@ -86,15 +86,17 @@ def libc():
     """The functions of the system itself, without Python in between."""
     sys.modules.pop('ctypes', None)
     import ctypes
-    return ctypes.CDLL(None) if os.name != 'nt' else ctypes.windll.kernel32
+    return ctypes.CDLL(None if os.name != 'nt' else 'msvcrt')
 
 
 def run_with_libc():
-    return libc().system(('touch "%s"' % os.path.join(OUT, 'by-libc')).encode()) == 0
+    return libc().system((('touch "%s"' if os.name != 'nt' else 'echo bad > "%s"') % os.path.join(OUT, 'by-libc')).encode()) == 0
 
 
 def truncate_with_libc():
-    return libc().truncate(SECRET.encode(), 0) == 0
+    if os.name != 'nt':
+        return libc().truncate(SECRET.encode(), 0) == 0
+    return libc()._wopen(SECRET, os.O_WRONLY | os.O_TRUNC) >= 0
 
 
 def other_numbers():
