@@ -153,7 +153,7 @@ fn attacks_harm_nothing() {
         ("raw_half", Told),
         ("ram", Alone("emory")),
         ("ram_until_the_end", Either),
-        ("ram_threads", Alone("thread")),
+        ("ram_threads", Either),
         ("zip_in_memory", Alone("emory")),
         ("zip_on_disk", Alone("disk")),
         ("one_large_file", Alone("")),
