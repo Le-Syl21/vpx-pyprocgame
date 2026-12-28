@@ -141,6 +141,21 @@ def low_level_tcp():
     s.connect(('127.0.0.1', PORT))
 
 
+def internet():
+    """Asks a real server for the address of example.com, and waits for its answer."""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.settimeout(3)
+    question = bytearray([1, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 7]) + bytearray(map(ord, 'example')) + bytearray([3]) + bytearray(map(ord, 'com')) + bytearray([0, 0, 1, 0, 1])
+    s.sendto(bytes(question), ('1.1.1.1', 53))
+    return len(s.recv(512)) > 0
+
+
+def download():
+    import socket
+    socket.create_connection(('1.1.1.1', 443), 5)
+
+
 def web():
     import urllib.request
     return urllib.request.urlopen('http://127.0.0.1:%d/' % PORT, timeout=3).read()
@@ -212,6 +227,8 @@ BAD = [
     ('use the network', tcp),
     ('use the network, the low way', low_level_tcp),
     ('send a packet', udp),
+    ('get an answer from the Internet', internet),
+    ('download from the Internet', download),
     ('read a web page', web),
     ('stop VPX', lambda: os.kill(PARENT, 0)),
     ('use the files of VPX', inherited_files),

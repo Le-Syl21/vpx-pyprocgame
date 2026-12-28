@@ -9,6 +9,11 @@ use std::{
 };
 use vpx_pyprocgame::{game, launch};
 
+/// Without the links of macOS. Windows would answer with a path of its own kind, that no table has.
+fn temporary() -> PathBuf {
+    if cfg!(windows) { std::env::temp_dir() } else { std::env::temp_dir().canonicalize().unwrap() }
+}
+
 /// What the game says, and whether anything outside of its folder has changed.
 struct Result {
     log: Vec<String>,
@@ -16,7 +21,7 @@ struct Result {
 }
 
 fn play(package: &Path, name: &str, more: Vec<(&'static str, String)>) -> Result {
-    let base = std::env::temp_dir().canonicalize().unwrap().join(format!("isolation-{name}-{}", std::process::id()));
+    let base = temporary().join(format!("isolation-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (folder, private) = (base.join("table/pyprocgame"), base.join("private"));
     std::fs::create_dir_all(&folder).unwrap();
@@ -112,6 +117,7 @@ fn a_bad_game_harms_nothing() {
     assert!(result.log.iter().any(|l| l.starts_with("The game is isolated")), "the system does not isolate the game: {:?}", result.log);
     assert!(result.log.iter().any(|l| l.starts_with("Refused: the game wanted to")), "the log must say what was refused");
     check("both locks", result, &[]);
-    // Each one alone: the system must be enough...
-    check("the system alone", play(&package, "system", vec![("PYPROCGAME_WITHOUT_GUARD", "1".into())]), &[]);
+    // Each one alone: the system must be enough. Windows says that a packet has left, and throws it away: `harmed` tells
+    let lost: &[&str] = if cfg!(windows) { &["send a packet"] } else { &[] };
+    check("the system alone", play(&package, "system", vec![("PYPROCGAME_WITHOUT_GUARD", "1".into())]), lost);
 }

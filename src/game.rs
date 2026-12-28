@@ -121,7 +121,7 @@ static PIPED: AtomicU64 = AtomicU64::new(0);
 /// Ends a game that takes too much of the computer, where the system does not refuse it.
 fn watch(process: &Mutex<Process>, limits: Limits) {
     loop {
-        let alive = ENDED.wait_timeout_while(ALIVE.lock().unwrap(), Duration::from_millis(250), |alive| *alive).unwrap();
+        let alive = ENDED.wait_timeout_while(ALIVE.lock().unwrap(), Duration::from_millis(50), |alive| *alive).unwrap();
         if !*alive.0 {
             return;
         }

@@ -1434,7 +1434,8 @@ def export(folder, to):
                     continue
         except OSError:
             pass
-        os.makedirs(os.path.dirname(out), exist_ok=True)
+        if not os.path.isdir(os.path.dirname(out)):
+            os.makedirs(os.path.dirname(out))
         with io.open(out, 'wb') as h:
             h.write(data)
         n += 1
@@ -1484,7 +1485,8 @@ def compile_source(source, path, kind=2):
         code = compile(tree, path, 'exec', dont_inherit=True)
     if f:
         try:
-            os.makedirs(cache, exist_ok=True)
+            if not os.path.isdir(cache):  # From the box of Windows the folders above are not there: makedirs would make them
+                os.makedirs(cache)
             part = '%s.%d' % (f, os.getpid())
             with io.open(part, 'wb') as h:
                 h.write(marshal.dumps(code))
