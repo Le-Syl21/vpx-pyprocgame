@@ -31,6 +31,8 @@ pub static RENDERER: AncillaryRendererDef = AncillaryRendererDef {
 
 /// VPX asks who can draw in a window.
 unsafe extern "C" fn answer(_id: u32, _me: *mut c_void, data: *mut c_void) {
+    // VPX asks it again for each table, before its script starts: nothing else tells the plugins that the table has changed
+    crate::plugin::follow_table(false);
     // SAFETY: the message is a list to fill
     let msg = unsafe { &mut *data.cast::<GetAncillaryRendererMsg>() };
     if msg.window == WINDOW_SCORE {

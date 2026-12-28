@@ -743,7 +743,7 @@ fn family(prefix: &'static str) -> Family {
         game_settings: class(prefix, c"@GameSettings", None, || {}, value),
         settings: class(prefix, c"@Settings", None, || {}, value),
         array: SyncArray(std::cell::UnsafeCell::new(ScriptArrayDef {
-            name: ScriptTypeNameDef { name: family_name(prefix, PAIRS).as_ptr(), id: 0 },
+            name: ScriptTypeNameDef { name: family_name(prefix, PAIRS).as_ptr(), id: NOT_REGISTERED },
             kind: ScriptTypeNameDef { name: c"int32".as_ptr(), id: 0 },
             nDimensions: 2,
             lowerBounds: [0; 10],
@@ -924,9 +924,12 @@ pub unsafe extern "C" fn PyProcGamePluginLoad(id: u32, host: *const MsgPluginAPI
         let loaded = ((*host).GetMsgID)(c"MsgPlugin".as_ptr(), c"OnPluginLoaded:1".as_ptr());
         ((*host).SubscribeMsg)(id, loaded, on_plugin_loaded, std::ptr::null_mut());
         PLUGIN_LOADED.store(loaded, Ordering::Release); // Released with the subscription
+        let unloaded = ((*host).GetMsgID)(c"MsgPlugin".as_ptr(), c"OnPluginUnloaded:1".as_ptr());
+        ((*host).SubscribeMsg)(id, unloaded, on_plugin_unloaded, std::ptr::null_mut());
+        PLUGIN_UNLOADED.store(unloaded, Ordering::Release);
         view::open(&*host);
     }
-    take_the_place_of_pinmame();
+    follow_table(true);
 }
 
 unsafe fn register(s: &ScriptablePluginAPI, family: &Family, id: u32) {
@@ -940,52 +943,121 @@ unsafe fn register(s: &ScriptablePluginAPI, family: &Family, id: u32) {
     }
 }
 
+/// Number of a type that VPX does not know
+const NOT_REGISTERED: u32 = u32::MAX;
+
+unsafe fn unregister(s: &ScriptablePluginAPI, family: &Family) {
+    // SAFETY: definitions that are never freed; VPX may have others under the same names
+    unsafe {
+        for c in family.classes().into_iter().rev() {
+            let d = c.definition.load(Ordering::Relaxed);
+            if (s.GetClassDef)((*d).name.name) == d {
+                (s.UnregisterScriptClass)(d);
+            }
+        }
+        let array = family.array.0.get();
+        if (*array).name.id != NOT_REGISTERED {
+            (s.UnregisterScriptArrayType)(array);
+            (*array).name.id = NOT_REGISTERED;
+        }
+    }
+}
+
 static PLUGIN_LOADED: AtomicU32 = AtomicU32::new(0);
 unsafe extern "C" fn on_plugin_loaded(_: u32, _: *mut c_void, _: *mut c_void) {
-    take_the_place_of_pinmame();
+    follow_table(true);
+}
+static PLUGIN_UNLOADED: AtomicU32 = AtomicU32::new(0);
+unsafe extern "C" fn on_plugin_unloaded(_: u32, _: *mut c_void, name: *mut c_void) {
+    if string(name.cast_const().cast()) == "PinMAME" {
+        THEIRS.lock().unwrap().0.clear(); // Its definitions are freed
+    }
+}
+
+/// The classes of PinMAME, while ours are in their place.
+struct Theirs(Vec<*mut ScriptClassDef>);
+// SAFETY: only used on the thread of the plugins
+unsafe impl Send for Theirs {}
+static THEIRS: Mutex<Theirs> = Mutex::new(Theirs(vec![]));
+
+/// Tells everybody that classes have changed.
+fn tell_plugins(event: &CStr) {
+    if let Some(a) = api() {
+        // SAFETY: strings that end by NUL
+        unsafe {
+            let id = (a.GetMsgID)(c"MsgPlugin".as_ptr(), event.as_ptr());
+            (a.BroadcastMsg)(endpoint(), id, c"PyProcGame".as_ptr().cast_mut().cast());
+            (a.ReleaseMsgID)(id);
+        }
+    }
+}
+
+/// VPX keeps the plugins from one table to the next: PinMAME gets its place back for a table that has no P-ROC game.
+/// Called each time the table may have changed, before its script starts.
+pub fn follow_table(again: bool) {
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    static LAST: Mutex<Option<PathBuf>> = Mutex::new(None);
+    // SAFETY: null, or the table of the host
+    let Some(s) = (unsafe { SCRIPT.load(Ordering::Acquire).as_ref() }) else { return };
+    if BUSY.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let table = Some(table_file());
+    let changed = std::mem::replace(&mut *LAST.lock().unwrap(), table.clone()) != table;
+    if changed || again {
+        if game_of_table().is_some() {
+            take_the_place_of_pinmame(s);
+        } else if PINMAME.load(Ordering::Acquire) {
+            give_the_place_back(s);
+        }
+    }
+    BUSY.store(false, Ordering::Release);
+}
+
+fn give_the_place_back(s: &ScriptablePluginAPI) {
+    // SAFETY: the definitions of PinMAME are forgotten when it is unloaded
+    unsafe {
+        unregister(s, &AS_PINMAME);
+        tell_plugins(c"OnPluginUnloaded:1");
+        for d in std::mem::take(&mut THEIRS.lock().unwrap().0) {
+            (s.RegisterScriptClass)(d); // Does nothing for those that are still there
+        }
+        (s.SubmitTypeLibrary)(endpoint());
+        PINMAME.store(false, Ordering::Release);
+        tell_plugins(c"OnPluginLoaded:1");
+        (s.SetCOMObjectOverride)(c"VPinMAME.Controller".as_ptr(), (s.GetClassDef)(c"PinMAME_Controller".as_ptr()));
+        if (s.GetClassDef)(c"B2S_Server".as_ptr()).is_null() {
+            (s.SetCOMObjectOverride)(c"B2S.Server".as_ptr(), std::ptr::null());
+        }
+    }
+    log(Level::Info, "This table has no P-ROC game: PinMAME is back in its place");
 }
 
 /// A table that asks for PinMAME gets the P-ROC game that is next to it, without a change in its script.
 ///
 /// The classes of PinMAME are replaced by ours under the same names, so the B2S plugin, that looks for them by name,
 /// lights the backglass with the P-ROC game too.
-fn take_the_place_of_pinmame() {
-    static BUSY: AtomicBool = AtomicBool::new(false);
-    // SAFETY: null, or the table of the host
-    let Some(s) = (unsafe { SCRIPT.load(Ordering::Acquire).as_ref() }) else { return };
-    if game_of_table().is_none() || BUSY.swap(true, Ordering::AcqRel) {
-        return;
-    }
+fn take_the_place_of_pinmame(s: &ScriptablePluginAPI) {
     let ours = AS_PINMAME.controller.definition.load(Ordering::Relaxed);
-    let tell = |name: &CStr| {
-        if let Some(a) = api() {
-            // SAFETY: strings that end by NUL
-            unsafe {
-                let id = (a.GetMsgID)(c"MsgPlugin".as_ptr(), name.as_ptr());
-                (a.BroadcastMsg)(endpoint(), id, c"PyProcGame".as_ptr().cast_mut().cast());
-                (a.ReleaseMsgID)(id);
-            }
-        }
-    };
     // SAFETY: the definitions are those of the plugins that are loaded, or ours
     unsafe {
-        let theirs = (s.GetClassDef)(c"PinMAME_Controller".as_ptr());
-        if theirs != ours {
-            let mut removed = false;
+        if (s.GetClassDef)(c"PinMAME_Controller".as_ptr()) != ours {
+            // Removing a class removes those that mention it: all of them are kept, to give them back
+            let names = [c"PinMAME_Rom", c"PinMAME_Roms", c"PinMAME_Game", c"PinMAME_Games", c"PinMAME_Settings", c"PinMAME_GameSettings", c"PinMAME_ControllerSettings", c"PinMAME_Controller"];
+            let theirs: Vec<_> = names.iter().map(|n| (s.GetClassDef)(n.as_ptr())).filter(|d| !d.is_null()).collect();
             for c in AS_PINMAME.classes() {
-                let name = (*c.definition.load(Ordering::Relaxed)).name.name;
-                let d = (s.GetClassDef)(name);
+                let d = (s.GetClassDef)((*c.definition.load(Ordering::Relaxed)).name.name);
                 if !d.is_null() {
                     (s.UnregisterScriptClass)(d);
-                    removed = true;
                 }
             }
-            if removed {
-                tell(c"OnPluginUnloaded:1"); // Who kept them must look for them again
+            if !theirs.is_empty() {
+                tell_plugins(c"OnPluginUnloaded:1"); // Who kept them must look for them again
             }
+            THEIRS.lock().unwrap().0 = theirs;
             register(s, &AS_PINMAME, endpoint());
             PINMAME.store(true, Ordering::Release);
-            tell(c"OnPluginLoaded:1");
+            tell_plugins(c"OnPluginLoaded:1");
             log(Level::Info, "This table has a P-ROC game: it takes the place of PinMAME");
         }
         (s.SetCOMObjectOverride)(c"VPinMAME.Controller".as_ptr(), ours);
@@ -994,7 +1066,6 @@ fn take_the_place_of_pinmame() {
             (s.SetCOMObjectOverride)(c"B2S.Server".as_ptr(), no_object());
         }
     }
-    BUSY.store(false, Ordering::Release);
 }
 
 /// A class that never gives an object.
@@ -1014,25 +1085,20 @@ pub unsafe extern "C" fn PyProcGamePluginUnload() {
     unsafe {
         if let Some(s) = SCRIPT.swap(std::ptr::null_mut(), Ordering::AcqRel).as_ref() {
             (s.SetCOMObjectOverride)(c"VPROC.Controller".as_ptr(), std::ptr::null());
-            let mut families = vec![&*OURS];
+            unregister(s, &OURS);
             if PINMAME.swap(false, Ordering::AcqRel) {
                 (s.SetCOMObjectOverride)(c"VPinMAME.Controller".as_ptr(), std::ptr::null());
-                families.push(&*AS_PINMAME);
+                unregister(s, &AS_PINMAME);
             }
-            for f in families {
-                for c in f.classes().into_iter().rev() {
-                    let d = c.definition.load(Ordering::Relaxed);
-                    if (s.GetClassDef)((*d).name.name) == d {
-                        (s.UnregisterScriptClass)(d);
-                    }
-                }
-                (s.UnregisterScriptArrayType)(f.array.0.get());
-            }
+            THEIRS.lock().unwrap().0.clear();
         }
         if let Some(a) = api() {
             let loaded = PLUGIN_LOADED.load(Ordering::Acquire);
             (a.UnsubscribeMsg)(loaded, on_plugin_loaded, std::ptr::null_mut());
             (a.ReleaseMsgID)(loaded);
+            let unloaded = PLUGIN_UNLOADED.load(Ordering::Acquire);
+            (a.UnsubscribeMsg)(unloaded, on_plugin_unloaded, std::ptr::null_mut());
+            (a.ReleaseMsgID)(unloaded);
             view::close(a);
             (a.FlushPendingCallbacks)(endpoint());
         }
