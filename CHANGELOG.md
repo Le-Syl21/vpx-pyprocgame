@@ -1,5 +1,17 @@
 # Changes
 
+## 0.2.0
+
+**Each game now runs in its own program, locked by the system.** Until 0.1.0 the Python of a game had all the rights of Visual Pinball, thus yours.
+
+- A game reads and writes in its own folder only, and only files of data. No network, no other program. Windows: AppContainer; Linux: Landlock and seccomp; macOS: its sandbox.
+- At most 256 MB of memory, 256 MB written and, on Windows and Linux, half of the processors, always after the table.
+- A game that crashes or that hangs no longer takes Visual Pinball with it.
+- What a game says goes to its own log, written by the plugin.
+- The log says what was refused.
+
+Thanks to superhac for raising the question.
+
 ## 0.1.0
 
 First version.

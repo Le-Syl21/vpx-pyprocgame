@@ -34,6 +34,21 @@ Here there is one folder to copy. The plugin contains its own Python 3.15, and t
 
 No Python to install, no driver, no registry.
 
+## Is it safe?
+
+A game is a program, written by somebody you may not know. So it does not run inside Visual Pinball: each game has its own small program, that your system locks up before the first line of the game is read.
+
+| A game can | A game cannot, and the log says when it tried |
+|---|---|
+| read its own folder and the plugin | read your documents, or anything else |
+| save its settings, scores and texts in its own folder | write anywhere else, or leave a program or a script there |
+| draw, play sounds, move the coils of the table | use the network: nothing is sent, nothing is downloaded |
+| take 256 MB of memory, 256 MB of disk and, on Windows and Linux, half of the processors, always after the table | start another program, or stay when you quit the table |
+
+The lock is the one of the system: AppContainer on Windows, Landlock and seccomp on Linux (kernel 5.13 or later), the sandbox of macOS. Python has a second one, that explains what was refused. The log of Visual Pinball says if the game is isolated; if your system is too old for that, it says so too: then play only the games you trust.
+
+Before each release, a bad game tries on each system to steal a file, to run a command, to download, and to fill the memory, the disk or the display: see [`tests/bad-game`](tests/bad-game). No lock is perfect: if you find a way out, please [open an issue](https://github.com/Le-Syl21/vpx-pyprocgame/issues).
+
 ## Add a game to a table
 
 Put the files of the game in a folder named `pyprocgame`, next to the table:
@@ -108,16 +123,17 @@ Take a file from there, change it, and put it in place of the original in the `p
 
 **Wiring.** Tables and games usually agree, because both use the numbers of the manual of the machine. When a game is wired differently, a small file tells which is which: see [`wiring`](wiring/README.md).
 
-**When something goes wrong**, the errors of the game are in the log of Visual Pinball (`vpinball.log`), with the line of the file. Start Visual Pinball with the environment variable `PYPROCGAME_TRACE=1` to see every switch, every coil and every sound.
+**When something goes wrong**, the errors of the game are in the log of Visual Pinball (`vpinball.log`), with the line of the file. Everything the game says is in its own log, `pyprocgame/logs/<name>.log` in the preferences folder: the plugin writes it, at its own pace, and ends a game that runs away. A game writes only files of data (`.yaml`, `.json`, `.txt`, `.db`...): if yours needs another kind, the log says `Refused`, tell us. Start Visual Pinball with the environment variable `PYPROCGAME_TRACE=1` to see every switch, every coil and every sound.
 
 ## How it works
 
 | | |
 |---|---|
-| **Rust** | everything that must be fast or that touches Visual Pinball: the switches and the coils, the display, the segments, mixing the sounds, the motors, and the conversion of the syntax of Python 2 |
+| **Rust, the plugin** | what touches Visual Pinball: the lists of coils, lamps and displays, the motors, the start of the game and its limits. It believes nothing of what a game sends |
+| **Rust, the program of the game** | the locks, and everything that must be fast: the switches and the coils, the display, the segments, mixing the sounds, and the conversion of the syntax of Python 2 |
 | **Python 3** | the rules of the games, unchanged, and the parts of Python 2 that behaved differently |
 
-The conversion was checked on every P-ROC game we could find: 31 projects, 1,642 files, 695,000 lines. All of them become valid Python 3, in less than two seconds; the structure of the code was compared with what the real Python 2.7 reads. It is also available as a program: `cargo run --release --bin py2to3 FOLDER OUT`.
+The conversion was checked on every P-ROC game we could find: 31 projects, 1,642 files, 695,000 lines. All of them become valid Python 3, in less than two seconds; the structure of the code was compared with what the real Python 2.7 reads. It is also available as a program: `cargo run --release -p pyprocgame-game --bin py2to3 FOLDER OUT`.
 
 ## Build
 
@@ -129,7 +145,7 @@ path/to/python package.py out
 
 `tests/vpx.py` plays the example table in the real Visual Pinball, with a program that presses the keys.
 
-`tests/games.py` downloads the published games and plays them on a simulated table. Before each release, both run on Windows, Linux (x64 and ARM) and macOS (Apple Silicon and Intel). The games of the list were played in their tables, with their backglass, on macOS and Linux.
+`tests/games.py` downloads the published games and plays them on a simulated table. `tests/isolation.rs` and `tests/attacks.rs` play the bad games. Before each release, all of them run on Windows, Linux (x64 and ARM) and macOS (Apple Silicon and Intel). The games of the list were played in their tables, with their backglass, on macOS and Linux.
 
 ## Licences
 
