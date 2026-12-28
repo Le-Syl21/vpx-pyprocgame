@@ -1,5 +1,9 @@
 MsgPluginAPI 104 24 64 72 88 96
 MsgSettingDef 72 28 32 48
+PagedUIItemDef 96 8 16 40 48 2
+PagedUIPageInfo 24 8 16
+PagedUISheetDef 112 32 40 64 72 104
+PagedUIPluginAPI 32 8 16
 VPXPluginAPI 0 8 16 96 112
 VPXRenderContext2D 56 16 32 1 8 10
 AncillaryRendererDef 40 32

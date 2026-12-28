@@ -195,6 +195,8 @@ jobs:
           - {name: macos-x64, os: macos-26-intel, vpx: macos-x64-Release.dmg}
     name: play ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    # GitHub is often short of these machines: then this one is played on our own Mac before the tag
+    continue-on-error: ${{ matrix.name == 'macos-arm64' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6

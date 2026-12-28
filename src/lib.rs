@@ -3,6 +3,7 @@ pub mod api;
 pub mod audio;
 pub mod host;
 pub mod mech;
+mod page;
 pub mod pinproc;
 pub mod plugin;
 pub mod py2;

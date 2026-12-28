@@ -8,11 +8,16 @@
 #include "ScriptablePlugin.h"
 #include "LoggingPlugin.h"
 #include "VPXPlugin.h"
+#include "PagedUIPlugin.h"
 #define O(s, f) offsetof(s, f)
 template <class... A> void show(const char* n, size_t size, A... a) { printf("%s %zu", n, size); (printf(" %zu", (size_t)a), ...); printf("\n"); }
 int main() {
    show("MsgPluginAPI", sizeof(MsgPluginAPI), O(MsgPluginAPI, GetMsgID), O(MsgPluginAPI, ReleaseMsgID), O(MsgPluginAPI, RegisterSetting), O(MsgPluginAPI, RunOnMainThread), O(MsgPluginAPI, FlushPendingCallbacks));
    show("MsgSettingDef", sizeof(MsgSettingDef), O(MsgSettingDef, type), O(MsgSettingDef, folderDef), O(MsgSettingDef, folderDef.Set));
+   show("PagedUIItemDef", sizeof(PagedUIItemDef), O(PagedUIItemDef, id), O(PagedUIItemDef, label), O(PagedUIItemDef, context), O(PagedUIItemDef, floatProp), PAGEDUI_ITEM_MARKDOWN);
+   show("PagedUIPageInfo", sizeof(PagedUIPageInfo), O(PagedUIPageInfo, title), O(PagedUIPageInfo, info));
+   show("PagedUISheetDef", sizeof(PagedUISheetDef), O(PagedUISheetDef, context), O(PagedUISheetDef, GetPageCount), O(PagedUISheetDef, GetItems), O(PagedUISheetDef, BeginEdit), O(PagedUISheetDef, isRoot));
+   show("PagedUIPluginAPI", sizeof(PagedUIPluginAPI), O(PagedUIPluginAPI, RegisterSheet), O(PagedUIPluginAPI, UnregisterSheet));
    show("VPXPluginAPI", 0, O(VPXPluginAPI, GetVpxInfo), O(VPXPluginAPI, GetTableInfo), O(VPXPluginAPI, UpdateTexture), O(VPXPluginAPI, DeleteTexture));
    show("VPXRenderContext2D", sizeof(VPXRenderContext2D), O(VPXRenderContext2D, outWidth), O(VPXRenderContext2D, DrawDisplay), VPXDMDStyle_Plasma, VPXDMDStyle_Smoothed, VPXDMDStyle_Colorized);
    show("AncillaryRendererDef", sizeof(AncillaryRendererDef), O(AncillaryRendererDef, Render));

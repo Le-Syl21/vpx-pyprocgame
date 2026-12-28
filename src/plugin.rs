@@ -927,6 +927,7 @@ pub unsafe extern "C" fn PyProcGamePluginLoad(id: u32, host: *const MsgPluginAPI
         PLUGIN_UNLOADED.store(unloaded, Ordering::Release);
         view::open(&*host);
     }
+    crate::page::open(get_api(c"PagedUI", c"GetAPI:1"), id);
     follow_table(true);
 }
 
@@ -1079,6 +1080,7 @@ fn no_object() -> *const ScriptClassDef {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn PyProcGamePluginUnload() {
     stop();
+    crate::page::close(get_api(c"PagedUI", c"GetAPI:1"), endpoint());
     // SAFETY: as above
     unsafe {
         if let Some(s) = SCRIPT.swap(std::ptr::null_mut(), Ordering::AcqRel).as_ref() {
@@ -1086,6 +1088,9 @@ pub unsafe extern "C" fn PyProcGamePluginUnload() {
             unregister(s, &OURS);
             if PINMAME.swap(false, Ordering::AcqRel) {
                 (s.SetCOMObjectOverride)(c"VPinMAME.Controller".as_ptr(), std::ptr::null());
+                if (s.GetClassDef)(c"B2S_Server".as_ptr()).is_null() {
+                    (s.SetCOMObjectOverride)(c"B2S.Server".as_ptr(), std::ptr::null());
+                }
                 unregister(s, &AS_PINMAME);
             }
             THEIRS.lock().unwrap().0.clear();

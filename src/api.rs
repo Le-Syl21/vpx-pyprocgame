@@ -42,6 +42,54 @@ pub struct MsgSettingDef {
 // SAFETY: only handed to the host, that uses it on its main thread
 unsafe impl Sync for MsgSettingDef {}
 
+/// One element of a page of the menu of VPX (PagedUIPlugin.h).
+#[repr(C)]
+pub struct PagedUIItemDef {
+    pub kind: c_int,
+    pub id: *const c_char,
+    pub label: *const c_char,
+    pub tooltip: *const c_char,
+    pub flags: c_uint,
+    pub storage: c_int,
+    pub context: *mut c_void,
+    /// The union of the kinds that hold a value
+    pub value: [usize; 6],
+}
+pub const PAGEDUI_ITEM_MARKDOWN: c_int = 2;
+
+#[repr(C)]
+pub struct PagedUIPageInfo {
+    pub id: *const c_char,
+    pub title: *const c_char,
+    pub info: *const c_char,
+}
+
+/// A set of pages that a plugin adds to the menu of VPX.
+#[repr(C)]
+pub struct PagedUISheetDef {
+    pub version: c_int,
+    pub id: *const c_char,
+    pub name: *const c_char,
+    pub description: *const c_char,
+    pub context: *mut c_void,
+    pub GetPageCount: unsafe extern "C" fn(*mut c_void) -> c_uint,
+    pub GetPageInfo: unsafe extern "C" fn(*mut c_void, c_uint, *mut PagedUIPageInfo),
+    pub GetItemCount: unsafe extern "C" fn(*mut c_void, *const c_char) -> c_uint,
+    pub GetItems: unsafe extern "C" fn(*mut c_void, *const c_char, *mut PagedUIItemDef),
+    pub BeginEdit: *const c_void,
+    pub CommitEdit: *const c_void,
+    pub EndEdit: *const c_void,
+    pub IsDirty: *const c_void,
+    pub isRoot: c_int,
+}
+#[repr(C)]
+pub struct PagedUIPluginAPI {
+    pub version: c_int,
+    pub RegisterSheet: unsafe extern "C" fn(u32, *const PagedUISheetDef),
+    pub UnregisterSheet: unsafe extern "C" fn(u32, *const c_char),
+    pub RequestSheetRefresh: unsafe extern "C" fn(u32, *const c_char),
+}
+
 #[repr(C)]
 pub struct LoggingPluginAPI {
     pub version: c_int,
@@ -323,6 +371,10 @@ mod tests {
         let rows: Vec<(&str, usize, Vec<usize>)> = vec![
             ("MsgPluginAPI", size_of::<MsgPluginAPI>(), vec![o!(MsgPluginAPI, GetMsgID), o!(MsgPluginAPI, ReleaseMsgID), o!(MsgPluginAPI, RegisterSetting), o!(MsgPluginAPI, RunOnMainThread), o!(MsgPluginAPI, FlushPendingCallbacks)]),
             ("MsgSettingDef", size_of::<MsgSettingDef>(), vec![o!(MsgSettingDef, kind), o!(MsgSettingDef, defVal), o!(MsgSettingDef, Set)]),
+            ("PagedUIItemDef", size_of::<PagedUIItemDef>(), vec![o!(PagedUIItemDef, id), o!(PagedUIItemDef, label), o!(PagedUIItemDef, context), o!(PagedUIItemDef, value), PAGEDUI_ITEM_MARKDOWN as usize]),
+            ("PagedUIPageInfo", size_of::<PagedUIPageInfo>(), vec![o!(PagedUIPageInfo, title), o!(PagedUIPageInfo, info)]),
+            ("PagedUISheetDef", size_of::<PagedUISheetDef>(), vec![o!(PagedUISheetDef, context), o!(PagedUISheetDef, GetPageCount), o!(PagedUISheetDef, GetItems), o!(PagedUISheetDef, BeginEdit), o!(PagedUISheetDef, isRoot)]),
+            ("PagedUIPluginAPI", size_of::<PagedUIPluginAPI>(), vec![o!(PagedUIPluginAPI, RegisterSheet), o!(PagedUIPluginAPI, UnregisterSheet)]),
             ("VPXPluginAPI", 0, vec![o!(VPXPluginAPI, GetVpxInfo), o!(VPXPluginAPI, GetTableInfo), o!(VPXPluginAPI, UpdateTexture), o!(VPXPluginAPI, DeleteTexture)]),
             ("VPXRenderContext2D", size_of::<VPXRenderContext2D>(), vec![o!(VPXRenderContext2D, outWidth), o!(VPXRenderContext2D, DrawDisplay), STYLE_PLASMA as usize, STYLE_SMOOTHED as usize, STYLE_COLORIZED as usize]),
             ("AncillaryRendererDef", size_of::<AncillaryRendererDef>(), vec![o!(AncillaryRendererDef, Render)]),

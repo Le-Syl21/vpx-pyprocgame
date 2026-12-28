@@ -30,7 +30,7 @@ Ici, il y a un seul dossier à copier. Le plugin contient son propre Python 3.15
    | Linux | `~/.local/share/VPinballX/10.9/plugins` |
    | macOS | `~/Library/Application Support/VPinballX/10.9/plugins` |
 
-4. Lancez une table, appuyez sur **F12** → **Plugin Settings** → **P-ROC games**, cochez **Enable**, puis quittez et relancez la table.
+4. Lancez une table, appuyez sur **F12** → **Plugins** → **P-ROC games**, cochez **Enable**, puis quittez et relancez la table.
 
 Pas de Python à installer, pas de pilote, rien dans le registre.
 
