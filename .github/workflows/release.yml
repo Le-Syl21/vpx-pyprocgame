@@ -115,6 +115,7 @@ jobs:
           esac
       - uses: actions/upload-artifact@v6
         if: always()
+        continue-on-error: true  # Only pictures to look at
         with:
           name: played-${{ matrix.name }}
           path: |
