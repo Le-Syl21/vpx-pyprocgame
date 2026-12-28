@@ -1,0 +1,26 @@
+# The program that runs a game: its Python, its pictures and its sound. It asks the system to lock it up before the game starts
+[package]
+name = "pyprocgame-game"
+description = "Runs one pyprocgame (P-ROC) game for the Visual Pinball X plugin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+default-run = "pyprocgame-game"
+
+[lib]
+name = "game"
+
+[dependencies]
+common = { path = "../common" }
+ab_glyph = "0.2"
+pyo3 = "0.30"
+symphonia = { version = "0.6", default-features = false, features = ["wav", "aiff", "pcm", "adpcm", "mp3", "flac", "ogg", "vorbis"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+landlock = "0.4"
+seccompiler = "0.5"
+libc = "0.2"
+
+[lints]
+workspace = true

@@ -1,0 +1,10 @@
+[package]
+name = "common"
+description = "What the plugin and the program of the game share"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

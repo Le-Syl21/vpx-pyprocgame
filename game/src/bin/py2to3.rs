@@ -20,7 +20,7 @@ fn main() {
     let (from, to) = (Path::new(&a[1]), Path::new(&a[2]));
     let (start, mut files, mut lines) = (std::time::Instant::now(), 0, 0);
     walk(from, &mut |p| {
-        let text = vpx_pyprocgame::py2::convert_bytes(&fs::read(p).unwrap());
+        let text = game::py2::convert_bytes(&fs::read(p).unwrap());
         files += 1;
         lines += text.lines().count();
         let out = to.join(p.strip_prefix(from).unwrap());

@@ -2,9 +2,9 @@
 //!
 //! VPX does it itself for the shapes of the displays it knows (128x32, 192x64...). The displays of the games made with
 //! SkeletonGame have others, 224x112 for example: we draw those.
-use crate::api::*;
-use crate::host::{self, HOST};
 use crate::plugin::{endpoint, vpx};
+use common::api::*;
+use common::host::{self, HOST};
 use std::ffi::{c_int, c_void};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};

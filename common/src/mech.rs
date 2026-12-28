@@ -61,6 +61,9 @@ impl Mechs {
         let Some(Some(m)) = usize::try_from(n.abs() - 1).ok().and_then(|n| self.mechs.get(n)) else { return 0 };
         if n < 0 { m.speed / m.ret } else { m.position.unwrap_or(-1) }
     }
+    pub fn any(&self) -> bool {
+        self.mechs.iter().any(Option::is_some)
+    }
     pub fn clear(&mut self) {
         *self = Self::default();
     }

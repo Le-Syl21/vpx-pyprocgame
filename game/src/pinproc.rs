@@ -29,9 +29,10 @@ fn alpha_map() -> &'static [u8] {
 impl DMDBuffer {
     #[new]
     #[pyo3(signature = (width, height, *_args, **_kw))]
-    fn new(width: f64, height: f64, _args: &Bound<'_, PyAny>, _kw: Option<&Bound<'_, PyDict>>) -> Self {
-        let (w, h) = (width as i64, height as i64);
-        Self { w, h, dots: vec![0; (w * h).max(0) as usize] }
+    fn new(width: f64, height: f64, _args: &Bound<'_, PyAny>, _kw: Option<&Bound<'_, PyDict>>) -> PyResult<Self> {
+        let (w, h) = ((width as i64).max(0), (height as i64).max(0));
+        let size = w.checked_mul(h).filter(|s| *s <= 1 << 26).ok_or_else(|| PyValueError::new_err("The buffer is too large"))?;
+        Ok(Self { w, h, dots: vec![0; size as usize] })
     }
     #[pyo3(signature = (*_args, **_kw))]
     fn __init__(&self, _args: &Bound<'_, PyAny>, _kw: Option<&Bound<'_, PyDict>>) {}

@@ -1,18 +1,14 @@
-//! The embedded Python: our modules, and the thread the games run on.
+//! The embedded Python, and our modules in it.
 use crate::{
-    Level,
+    audio::MIXER,
     host::{Dots, HOST},
-    log,
+    log, out,
 };
+use common::wire::Start;
 use pyo3::{prelude::*, types::PyDict};
-use std::{
-    ffi::CString,
-    path::PathBuf,
-    sync::{Condvar, Mutex, OnceLock, mpsc},
-    time::Duration,
-};
+use std::{ffi::CString, path::PathBuf, time::Duration};
 
-/// What the Python part asks the plugin for.
+/// What the Python part asks for.
 #[pymodule]
 pub mod vpxhost {
     use super::*;
@@ -27,7 +23,13 @@ pub mod vpxhost {
     }
     #[pyfunction]
     fn write_log(level: u8, text: &str) {
-        log([Level::Debug, Level::Info, Level::Warning, Level::Error][level.min(3) as usize], text);
+        log(level.into(), text);
+    }
+
+    /// What the game says, for its own log.
+    #[pyfunction]
+    fn note(text: &str) {
+        out::note(text);
     }
 
     // ---- The board
@@ -59,21 +61,17 @@ pub mod vpxhost {
     /// The state of the coils, lamps and GI strings, by number of VPinMAME.
     #[pyfunction]
     fn outputs(coils: &[u8], lamps: &[u8], gi: &[u8]) {
-        HOST.set_outputs(coils, lamps, gi);
+        out::outputs(coils, lamps, gi);
     }
     /// Shows a frame: `kind` is 0 for a brightness, 1 for a brightness and a color, 2 for RGB.
     #[pyfunction]
     fn frame(width: usize, height: usize, dots: &[u8], kind: u8) {
-        let kind = [Dots::Mono, Dots::Palette, Dots::Rgb][kind.min(2) as usize];
-        if HOST.display.show(width, height, dots, kind) {
-            crate::plugin::display_changed();
-        }
+        out::frame(width, height, [Dots::Mono, Dots::Palette, Dots::Rgb][kind.min(2) as usize], dots);
     }
     /// Shows the two lines of a display with segments, 16 bits per character.
     #[pyfunction]
     fn segments(lines: [[u16; crate::host::CHARACTERS]; 2]) {
-        HOST.segments.iter().zip(&lines).for_each(|(l, c)| l.set(c));
-        crate::plugin::segments_used();
+        out::segments(&lines);
     }
 
     // ---- The sound
@@ -85,25 +83,25 @@ pub mod vpxhost {
     #[pyfunction]
     #[pyo3(signature = (path, volume, loops, max_ms, fade_ms, channel=None))]
     fn sound_play(path: PathBuf, volume: f32, loops: i64, max_ms: u64, fade_ms: u64, channel: Option<usize>) -> Option<usize> {
-        HOST.mixer.lock().unwrap().play(&path, volume, loops, max_ms, fade_ms, channel)
+        MIXER.lock().unwrap().play(&path, volume, loops, max_ms, fade_ms, channel)
     }
     #[pyfunction]
     fn sound_stop(path: PathBuf, fade_ms: u64) {
-        HOST.mixer.lock().unwrap().stop(&path, fade_ms);
+        MIXER.lock().unwrap().stop(&path, fade_ms);
     }
     #[pyfunction]
     fn sound_volume(path: PathBuf, volume: f32) {
-        HOST.mixer.lock().unwrap().set_volume(&path, volume);
+        MIXER.lock().unwrap().set_volume(&path, volume);
     }
     #[pyfunction]
     fn sound_playing(path: PathBuf) -> usize {
-        HOST.mixer.lock().unwrap().playing(&path)
+        MIXER.lock().unwrap().playing(&path)
     }
     /// What is asked for a channel, or for all of them (-1): "stop", "volume", "busy", "count", "pause".
     #[pyfunction]
     #[pyo3(signature = (what, n=-1, value=0.0))]
     fn channel(what: &str, n: i64, value: f64) -> bool {
-        let mut m = HOST.mixer.lock().unwrap();
+        let mut m = MIXER.lock().unwrap();
         let one = usize::try_from(n).ok();
         match (what, one) {
             ("stop", Some(n)) => m.stop_channel(n, value as u64),
@@ -119,28 +117,28 @@ pub mod vpxhost {
     }
     #[pyfunction]
     fn music_load(path: PathBuf) {
-        HOST.mixer.lock().unwrap().music_load(&path);
+        MIXER.lock().unwrap().music_load(&path);
     }
     #[pyfunction]
     fn music_play(path: PathBuf, loops: i64, start: f64, fade_ms: u64) {
-        HOST.mixer.lock().unwrap().music_play(&path, loops, start, fade_ms);
+        MIXER.lock().unwrap().music_play(&path, loops, start, fade_ms);
     }
     #[pyfunction]
     fn music_stop(fade_ms: u64) {
-        HOST.mixer.lock().unwrap().music_stop(fade_ms);
+        MIXER.lock().unwrap().music_stop(fade_ms);
     }
     #[pyfunction]
     fn music_pause(paused: bool) {
-        HOST.mixer.lock().unwrap().music_pause(paused);
+        MIXER.lock().unwrap().music_pause(paused);
     }
     #[pyfunction]
     fn music_volume(volume: f32) {
-        HOST.mixer.lock().unwrap().music_volume(volume);
+        MIXER.lock().unwrap().music_volume(volume);
     }
     /// Seconds since the start of the music, None when it is over.
     #[pyfunction]
     fn music_position() -> Option<f64> {
-        HOST.mixer.lock().unwrap().music_position()
+        MIXER.lock().unwrap().music_position()
     }
 }
 
@@ -157,6 +155,7 @@ fn add_module(py: Python<'_>, name: &str, source: &str) -> PyResult<()> {
 /// Starts the interpreter; `home` is the folder of the Python of the plugin.
 fn initialize(home: Option<&std::path::Path>) -> PyResult<()> {
     use crate::pinproc::pinproc;
+    crate::guard::watch();
     pyo3::append_to_inittab!(pinproc);
     pyo3::append_to_inittab!(vpxhost);
     match home {
@@ -178,15 +177,6 @@ unsafe fn start_isolated(home: &std::path::Path) -> PyResult<()> {
     let wide: Vec<u16> = std::os::windows::ffi::OsStrExt::encode_wide(home.as_os_str()).chain([0]).collect();
     #[cfg(unix)]
     let wide: Vec<u32> = home.to_string_lossy().chars().map(u32::from).chain([0]).collect();
-    #[cfg(target_os = "linux")]
-    {
-        unsafe extern "C" {
-            fn dlopen(name: *const std::ffi::c_char, flags: std::ffi::c_int) -> *mut std::ffi::c_void;
-        }
-        // The compiled modules (Pillow...) look for Python among the global symbols, where VPX does not put the plugins
-        // SAFETY: already loaded. RTLD_NOW, RTLD_NOLOAD and RTLD_GLOBAL
-        unsafe { dlopen(c"libpython3.15.so.1.0".as_ptr(), 0x2 | 0x4 | 0x100) };
-    }
     // SAFETY: the calls follow the documentation of PyConfig; the GIL is released at the end, as pyo3 expects
     unsafe {
         let mut config = std::mem::zeroed::<PyConfig>();
@@ -208,66 +198,12 @@ unsafe fn start_isolated(home: &std::path::Path) -> PyResult<()> {
     Ok(())
 }
 
-/// A game to run.
-pub struct Game {
-    /// Folder of the game
-    pub folder: PathBuf,
-    /// Name given by the table (`cGameName`)
-    pub name: String,
-    /// Folder of the plugin
-    pub plugin: PathBuf,
-    /// Where the converted sources are kept
-    pub cache: Option<PathBuf>,
-    /// Where the Python 3 version of the game is left, for who wants to change it
-    pub python3: Option<PathBuf>,
-    /// The table numbers its switches and lamps like the manual of a System 11
-    pub sys11: bool,
-}
-
-static RUNNING: Mutex<bool> = Mutex::new(false);
-static IDLE: Condvar = Condvar::new();
-
-pub fn is_running() -> bool {
-    *RUNNING.lock().unwrap()
-}
-
-/// Waits for the end of the game.
-pub fn wait_end(wait: Duration) -> bool {
-    !*IDLE.wait_timeout_while(RUNNING.lock().unwrap(), wait, |r| *r).unwrap().0
-}
-
-/// Runs a game on the Python thread, that lives as long as VPX.
-pub fn start(game: Game) -> Result<(), String> {
-    static THREAD: OnceLock<Result<Mutex<mpsc::Sender<Game>>, String>> = OnceLock::new();
-    let thread = THREAD.get_or_init(|| {
-        let (tx, rx) = mpsc::channel::<Game>();
-        let work = move || {
-            let mut ready = None;
-            for game in rx {
-                let home = game.plugin.join("python");
-                let ok = ready.get_or_insert_with(|| initialize(home.is_dir().then_some(home.as_path())).map_err(|e| e.to_string()));
-                match ok {
-                    Ok(()) => run(&game),
-                    Err(e) => log(Level::Error, e),
-                }
-                *RUNNING.lock().unwrap() = false;
-                IDLE.notify_all();
-            }
-        };
-        // Some games go deep in recursion
-        std::thread::Builder::new().name("pyprocgame".into()).stack_size(16 << 20).spawn(work).map(|_| Mutex::new(tx)).map_err(|e| e.to_string())
-    });
-    let mut running = RUNNING.lock().unwrap();
-    if *running {
-        return Err("the previous game is still running".into());
-    }
-    thread.as_ref().map_err(Clone::clone)?.lock().unwrap().send(game).map_err(|_| "the Python thread is gone".to_owned())?;
-    *running = true;
-    Ok(())
-}
-
-fn run(game: &Game) {
-    let result = Python::attach(|py| {
+/// Runs a game, up to its end. Once per process, on a thread with a deep stack: some games go deep in recursion.
+pub fn run(game: &Start) -> Result<(), String> {
+    let home = game.plugin.join("python");
+    initialize(home.is_dir().then_some(home.as_path())).map_err(|e| e.to_string())?;
+    Python::attach(|py| {
+        crate::guard::lock();
         let options = PyDict::new(py);
         options.set_item("folder", &game.folder)?;
         options.set_item("name", &game.name)?;
@@ -277,10 +213,13 @@ fn run(game: &Game) {
         options.set_item("sys11", game.sys11)?;
         py.import("runner")?.call_method("run", (), Some(&options))?;
         Ok::<_, PyErr>(())
-    });
-    if let Err(e) = result {
-        log(Level::Error, &format!("The game stopped: {e}"));
-    }
+    })
+    .map_err(|e| e.to_string())
+}
+
+/// Runs a function on a thread with a deep stack and waits for it.
+pub fn deep<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    std::thread::Builder::new().name("pyprocgame".into()).stack_size(16 << 20).spawn(work).ok()?.join().ok()
 }
 
 /// Runs one Python 2 file (tests).

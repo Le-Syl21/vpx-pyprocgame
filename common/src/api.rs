@@ -394,6 +394,6 @@ mod tests {
             ("AudioUpdateMsg", size_of::<AudioUpdateMsg>(), vec![o!(AudioUpdateMsg, channelFormat), o!(AudioUpdateMsg, sampleRate), o!(AudioUpdateMsg, volume), o!(AudioUpdateMsg, buffer)]),
         ];
         let text: String = rows.iter().map(|(n, s, f)| format!("{n} {s}{}\n", f.iter().map(|v| format!(" {v}")).collect::<String>())).collect();
-        assert_eq!(text, include_str!("../tests/layout.txt"));
+        assert_eq!(text, include_str!("../../tests/layout.txt"));
     }
 }

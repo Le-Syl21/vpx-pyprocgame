@@ -1,5 +1,5 @@
 //! The page of the plugin in the in-game menu of VPX (F12): where to find the games, the documentation and the people.
-use crate::api::*;
+use common::api::*;
 use std::ffi::{CStr, c_char, c_uint, c_void};
 use std::ptr::null;
 

@@ -1,9 +1,9 @@
-//! What the script of the table and the game share: switches one way, coils, lamps, frames and sounds the other way.
+//! The state of the machine: switches one way, coils, lamps and frames the other way.
 //!
-//! The script runs on the thread of VPX and never waits for Python: it reads and writes the values kept here.
+//! The script of the table runs on the thread of VPX and never waits for the game: it reads and writes the values kept
+//! here. The program of the game has its own copy, that follows the messages of the plugin (see wire.rs).
 use crate::{
     api::{DISPLAY_LUM32F, DISPLAY_SRGB888, DisplayFrame, SegDisplayFrame},
-    audio::Mixer,
     mech::Mechs,
 };
 use std::{
@@ -25,12 +25,15 @@ pub const GI: usize = 8;
 struct Switches {
     values: Vec<bool>,
     changes: Vec<(usize, bool)>,
+    /// What else changed, for the game
+    paused: Option<bool>,
+    fence: Option<f64>,
     /// How the script numbers its switches, seen from the numbers it uses
     numbering: Numbering,
 }
 
 /// The two ways to number the switches of a Williams machine.
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Numbering {
     #[default]
     Unknown,
@@ -71,7 +74,6 @@ pub struct Host {
     pub gi: [AtomicU8; GI],
     pub stop: AtomicBool,
     clock: Mutex<Clock>,
-    pub mixer: Mutex<Mixer>,
     pub mechs: Mutex<Mechs>,
     pub display: Display,
     /// The two lines of 16 characters of the machines without a dot matrix
@@ -82,8 +84,20 @@ pub struct Host {
 }
 pub type Table = Box<dyn FnMut(f64) + Send>;
 
+/// What the program of a game must know.
+#[derive(Default, Debug, PartialEq)]
+pub struct News {
+    pub paused: Option<bool>,
+    pub fence: Option<f64>,
+    pub numbering: Numbering,
+    pub switches: Vec<(usize, bool)>,
+}
+
 /// PYPROCGAME_TRACE=1 writes every switch, every coil and every sound in the log.
 pub static TRACE: LazyLock<bool> = LazyLock::new(|| std::env::var_os("PYPROCGAME_TRACE").is_some());
+
+/// Set by the program of a game: the plugin already writes the switches.
+pub static IN_GAME: LazyLock<bool> = LazyLock::new(|| std::env::var_os("PYPROCGAME_IN_GAME").is_some());
 
 pub static HOST: LazyLock<Host> = LazyLock::new(|| Host {
     switches: Mutex::default(),
@@ -93,7 +107,6 @@ pub static HOST: LazyLock<Host> = LazyLock::new(|| Host {
     gi: [const { AtomicU8::new(0) }; GI],
     stop: AtomicBool::new(false),
     clock: Mutex::new(Clock::NEW),
-    mixer: Mutex::default(),
     mechs: Mutex::default(),
     display: Display { current: AtomicPtr::new(std::ptr::null_mut()), kinds: Mutex::new(vec![]) },
     segments: [const { Line::new() }; 2],
@@ -106,6 +119,7 @@ impl Host {
     pub fn reset(&self) {
         let mut s = self.switches.lock().unwrap();
         s.changes.clear();
+        (s.paused, s.fence) = (None, None);
         drop(s);
         for v in self.coils.iter().chain(&self.lamps).chain(&self.gi) {
             v.store(0, Ordering::Relaxed);
@@ -131,13 +145,16 @@ impl Host {
             _ => {}
         }
         if s.values[n] != on {
-            if *TRACE {
+            if *TRACE && !*IN_GAME {
                 crate::log(crate::Level::Info, &format!("{:8.3} switch {n} {}", self.time(), if on { "on" } else { "off" }));
             }
             s.values[n] = on;
             s.changes.push((n, on));
             self.changed.notify_all();
         }
+    }
+    pub fn set_numbering(&self, numbering: Numbering) {
+        self.switches.lock().unwrap().numbering = numbering;
     }
     pub fn numbering(&self) -> Numbering {
         self.switches.lock().unwrap().numbering
@@ -170,6 +187,20 @@ impl Host {
         std::mem::take(&mut s.changes)
     }
 
+    /// For the plugin: moves the motors and gives what the game must be told. Waits a little when there is nothing.
+    pub fn news(&self, wait: Duration) -> News {
+        let motors = {
+            let mut mechs = self.mechs.lock().unwrap();
+            mechs.run(self.time(), self);
+            mechs.any()
+        };
+        let mut s = self.switches.lock().unwrap();
+        if s.changes.is_empty() && s.paused.is_none() && s.fence.is_none() && !self.stop.load(Ordering::Acquire) {
+            s = self.changed.wait_timeout(s, if motors { Duration::from_millis(1) } else { wait }).unwrap().0;
+        }
+        News { paused: s.paused.take(), fence: s.fence.take(), numbering: s.numbering, switches: std::mem::take(&mut s.changes) }
+    }
+
     /// What the game drives, by number of VPinMAME.
     pub fn set_outputs(&self, coils: &[u8], lamps: &[u8], gi: &[u8]) {
         if *TRACE {
@@ -198,6 +229,7 @@ impl Host {
             _ => {}
         }
         drop(c);
+        self.switches.lock().unwrap().paused = Some(paused);
         self.changed.notify_all();
     }
     /// Seconds played.
@@ -221,6 +253,9 @@ impl Host {
             let offset = c.fence.as_ref().map_or_else(|| c.real() - table, |f| f.offset);
             Fence { offset, now: (table + offset).max(c.fence.as_ref().map_or(0.0, |f| f.now)), at: Instant::now() }
         });
+        drop(c);
+        self.switches.lock().unwrap().fence = Some(table);
+        self.changed.notify_all();
     }
     pub fn ask_stop(&self) {
         self.stop.store(true, Ordering::Release);
@@ -257,7 +292,7 @@ pub struct Display {
 }
 
 /// How the dots given by the game are coded.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dots {
     /// Brightness in the low nibble
     Mono,
@@ -283,16 +318,24 @@ impl Display {
         }
         let same = |f: &&'static Frames| (f.width, f.height, f.format) == (width, height, format);
         let before = self.current();
-        let frames = before.filter(same).unwrap_or_else(|| {
-            let mut kinds = self.kinds.lock().unwrap();
-            kinds.iter().copied().find(same).unwrap_or_else(|| {
-                let size = width * height * if format == DISPLAY_LUM32F { 4 } else { 3 };
-                let ring = std::array::from_fn(|_| UnsafeCell::new(vec![0; size].into_boxed_slice()));
-                let f: &'static Frames = Box::leak(Box::new(Frames { width, height, format, ring, last: AtomicUsize::new(0), number: AtomicU32::new(0) }));
-                kinds.push(f);
-                f
-            })
-        });
+        let frames = match before.filter(same) {
+            Some(f) => f,
+            None => {
+                let mut kinds = self.kinds.lock().unwrap();
+                match kinds.iter().copied().find(same) {
+                    Some(f) => f,
+                    // Never freed: a game that changes the size of its display all the time is no longer followed
+                    None if kinds.len() >= 32 => return false,
+                    None => {
+                        let size = width * height * if format == DISPLAY_LUM32F { 4 } else { 3 };
+                        let ring = std::array::from_fn(|_| UnsafeCell::new(vec![0; size].into_boxed_slice()));
+                        let f: &'static Frames = Box::leak(Box::new(Frames { width, height, format, ring, last: AtomicUsize::new(0), number: AtomicU32::new(0) }));
+                        kinds.push(f);
+                        f
+                    }
+                }
+            }
+        };
         let next = (frames.last.load(Ordering::Relaxed) + 1) % RING;
         // SAFETY: see Frames
         let out = unsafe { &mut *frames.ring[next].get() };
@@ -380,7 +423,7 @@ pub unsafe extern "C" fn render_frame(context: *mut c_void) -> DisplayFrame {
 }
 
 /// The tests that use the only HOST take turns.
-#[cfg(test)]
+#[doc(hidden)]
 pub fn one_at_a_time() -> std::sync::MutexGuard<'static, ()> {
     static ONE: Mutex<()> = Mutex::new(());
     ONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -400,6 +443,10 @@ mod tests {
         assert!(d.show(2, 1, &[0x9f, 0x05], Dots::Palette), "another format");
         assert_eq!(d.current().unwrap().last(), [255, 0, 0, 85, 85, 85]);
         assert!(!d.show(2, 1, &[1], Dots::Palette), "a frame of the wrong size is refused");
+        (3..100).for_each(|w| {
+            d.show(w, 1, &vec![0; w], Dots::Mono);
+        });
+        assert_eq!(d.kinds.lock().unwrap().len(), 32, "the memory of VPX is not for a game to fill");
     }
 
     #[test]

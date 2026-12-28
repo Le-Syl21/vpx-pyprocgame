@@ -1,9 +1,11 @@
 //! The plugin seen by VPX: the `VPROC.Controller` object of the table scripts, the display and the sound.
-use crate::{
+use crate::{game, journal::{self, Journal}, view};
+use common::{
     Level,
     api::*,
     host::{CHARACTERS, COILS, GI, HOST, LAMPS, SWITCHES, render_frame, segment_state},
-    log, python, view,
+    log,
+    wire::Start,
 };
 use std::{
     ffi::{CStr, CString, c_char, c_int, c_void},
@@ -12,7 +14,7 @@ use std::{
         LazyLock, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicU32, Ordering},
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 // ---- The host --------------------------------------------------------------------------------------------
@@ -254,9 +256,7 @@ pub fn segments_used() {
 
 // ---- Sound -----------------------------------------------------------------------------------------------
 
-static MIXING: AtomicBool = AtomicBool::new(false);
-
-fn send_sound(rate: f64, samples: Option<Vec<[f32; 2]>>) {
+pub fn send_sound(rate: f64, samples: Option<Vec<[f32; 2]>>) {
     extern "C" fn send(data: *mut c_void) {
         // SAFETY: given by on_main_thread
         let mut b = unsafe { Box::from_raw(data.cast::<(f64, Option<Vec<[f32; 2]>>)>()) };
@@ -266,49 +266,6 @@ fn send_sound(rate: f64, samples: Option<Vec<[f32; 2]>>) {
         broadcast(c"AudioUpdate:1", (&raw mut msg).cast());
     }
     on_main_thread(send, (rate, samples));
-}
-
-/// Mixes ahead of what is heard, as long as there is a game.
-fn mix_sound() {
-    const BLOCK: f64 = 0.01;
-    /// VPX takes the blocks once per frame: this is what it needs not to run dry
-    const AHEAD: f64 = 0.05;
-    let rate = HOST.mixer.lock().unwrap().rate();
-    if let Some(mut file) = std::env::var_os("PYPROCGAME_RECORD").and_then(|f| std::fs::File::create(f).ok()) {
-        // For the videos made by VPX, that have no sound: written at the pace of the game (32 bit floats, stereo), nothing is heard
-        let mut written = 0.0;
-        while MIXING.load(Ordering::Acquire) {
-            while written < HOST.time() {
-                let mut block = vec![[0.0; 2]; (rate * BLOCK) as usize];
-                HOST.mixer.lock().unwrap().mix(&mut block);
-                let bytes: Vec<u8> = block.iter().flatten().flat_map(|v| v.to_ne_bytes()).collect();
-                let _ = std::io::Write::write_all(&mut file, &bytes);
-                written += BLOCK;
-            }
-            std::thread::sleep(Duration::from_millis(1));
-        }
-        return;
-    }
-    let (mut start, mut sent, mut silent) = (Instant::now(), 0.0, 1.0);
-    while MIXING.load(Ordering::Acquire) {
-        if silent >= 1.0 {
-            // Nothing to hear for a while: sends nothing, then starts afresh, as the clock of the sound card is not ours
-            if HOST.paused() || !HOST.mixer.lock().unwrap().sounding() {
-                std::thread::sleep(Duration::from_millis(4));
-                continue;
-            }
-            (start, sent, silent) = (Instant::now(), 0.0, 0.0);
-        }
-        while sent < start.elapsed().as_secs_f64() + AHEAD {
-            let mut block = vec![[0.0; 2]; (rate * BLOCK) as usize];
-            let heard = !HOST.paused() && HOST.mixer.lock().unwrap().mix(&mut block);
-            silent = if heard { 0.0 } else { silent + BLOCK };
-            sent += BLOCK;
-            send_sound(rate, Some(block));
-        }
-        std::thread::sleep(Duration::from_millis(4));
-    }
-    send_sound(rate, None);
 }
 
 // ---- The game --------------------------------------------------------------------------------------------
@@ -324,7 +281,6 @@ struct Properties {
 }
 static PROPERTIES: LazyLock<Mutex<Properties>> = LazyLock::new(|| Mutex::new(Properties { game: String::new(), splash: String::new(), sys11: false, modulated: 0, values: Default::default(), last: Default::default() }));
 static PLAYING: AtomicBool = AtomicBool::new(false);
-static MIXER: Mutex<Option<std::thread::JoinHandle<()>>> = Mutex::new(None);
 
 fn string(s: *const c_char) -> String {
     // SAFETY: a string of the host, or null
@@ -372,7 +328,7 @@ fn own_path() -> Option<PathBuf> {
     Some(std::ffi::OsString::from_wide(&name[..n as usize]).into())
 }
 
-/// Python cannot start twice in a process: the library must stay when VPX unloads the plugin.
+/// VPX may still show a frame, or run one of our functions, when it unloads the plugin: the library stays.
 fn stay_loaded() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
@@ -397,6 +353,12 @@ fn stay_loaded() {
             unsafe { LoadLibraryW(path.as_ptr()) };
         }
     });
+}
+
+/// The name of a game as the name of a folder, that stays where it is put.
+fn plain(name: &str) -> String {
+    let name: String = name.chars().map(|c| if c.is_alphanumeric() || matches!(c, '-' | '_' | ' ') { c } else { '_' }).collect();
+    if name.trim().is_empty() { "game".into() } else { name.trim().into() }
 }
 
 fn has_python(folder: &Path) -> bool {
@@ -455,19 +417,31 @@ fn run() -> Result<(), String> {
         (p.game.clone(), p.sys11)
     };
     let folder = find_game(&name)?;
-    if !python::wait_end(Duration::from_secs(5)) {
-        return Err("The previous P-ROC game did not stop".into());
-    }
     let mut output = GetAudioOutputMsg { target: 0, sampleRate: 0 };
     broadcast(c"GetAudioOutput:1", (&raw mut output).cast());
     let rate = if (8000..=96000).contains(&output.sampleRate) { f64::from(output.sampleRate) } else { 48000.0 };
     HOST.reset();
-    HOST.mixer.lock().unwrap().reset(rate);
     HOST.display.clear();
     log(Level::Info, &format!("P-ROC game \"{name}\" in {}", folder.display()));
     let own = own_folder();
-    let game = python::Game { folder, name: name.clone(), plugin: plugin_folder(), cache: own.as_ref().map(|p| p.join("cache")), python3: own.map(|p| p.join("python3").join(&name)), sys11 };
-    python::start(game)?;
+    let record = std::env::var_os("PYPROCGAME_RECORD").and_then(|f| std::fs::File::create(f).ok());
+    let journal = own.as_ref().and_then(|p| {
+        let path = journal::path(p, &plain(&name));
+        log(Level::Info, &format!("What the game says is in {}", path.display()));
+        Journal::new(&path, journal::Pace::default()).inspect_err(|e| log(Level::Warning, &format!("{}: {e}", path.display()))).ok()
+    });
+    // Each game has its own cache: what a game writes there is not read by another one
+    let start = Start {
+        folder,
+        plugin: plugin_folder(),
+        cache: own.as_ref().map(|p| p.join("cache").join(plain(&name))),
+        python3: own.map(|p| p.join("python3").join(plain(&name))),
+        name: name.clone(),
+        sys11,
+        rate,
+        recorded: record.is_some(),
+    };
+    game::start(start, journal, record)?;
     PLAYING.store(true, Ordering::Release);
 
     static IDS: Mutex<Vec<&'static CStr>> = Mutex::new(vec![]);
@@ -483,8 +457,6 @@ fn run() -> Result<(), String> {
     STATES.set(states());
     let id = CtlResId { endpointId: endpoint(), resId: SOUND_ID };
     SOUNDS.set(vec![AudioSrcId { id, overrideId: CtlResId::NONE, name: c"P-ROC".as_ptr(), desc: c"Sound of the P-ROC game".as_ptr(), target: 0 }]);
-    MIXING.store(true, Ordering::Release);
-    *MIXER.lock().unwrap() = std::thread::Builder::new().name("pyprocgame sound".into()).spawn(mix_sound).ok();
     Ok(())
 }
 
@@ -492,14 +464,7 @@ fn stop() {
     if !PLAYING.swap(false, Ordering::AcqRel) {
         return;
     }
-    HOST.ask_stop();
-    MIXING.store(false, Ordering::Release);
-    if let Some(t) = MIXER.lock().unwrap().take() {
-        let _ = t.join();
-    }
-    if !python::wait_end(Duration::from_secs(3)) {
-        log(Level::Warning, "The P-ROC game is slow to stop");
-    }
+    game::stop(Duration::from_secs(3));
     if let Some(a) = api() {
         // SAFETY: on the plugin thread
         unsafe { (a.FlushPendingCallbacks)(endpoint()) };
@@ -511,7 +476,6 @@ fn stop() {
     STATES.set(vec![]);
     HOST.mechs.lock().unwrap().clear();
     CONTROLLERS.set(vec![]);
-    HOST.mixer.lock().unwrap().reset(48000.0);
     HOST.clear_switches();
 }
 
@@ -801,7 +765,7 @@ fn controller_members() -> Vec<MemberDef> {
             stop();
             Value::None
         }),
-        (c"Running", c"bool", &[], |_| Value::Bool(PLAYING.load(Ordering::Acquire) && python::is_running())),
+        (c"Running", c"bool", &[], |_| Value::Bool(PLAYING.load(Ordering::Acquire) && game::is_running())),
         (c"Pause", c"bool", &[], |_| Value::Bool(HOST.paused())),
         (c"Pause", c"void", &[c"bool"], |a| {
             HOST.pause(boolean(&a[0]));
@@ -907,6 +871,7 @@ pub unsafe extern "C" fn PyProcGamePluginLoad(id: u32, host: *const MsgPluginAPI
     ENDPOINT.store(id, Ordering::Relaxed);
     API.store(host.cast_mut(), Ordering::Release);
     LOGGER.store(get_api(c"Login", c"GetAPI:1"), Ordering::Release);
+    common::log_to(write_log);
     stay_loaded();
     let script = get_api::<ScriptablePluginAPI>(c"Scriptable", c"GetAPI:1");
     SCRIPT.store(script, Ordering::Release);

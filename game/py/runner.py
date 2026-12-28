@@ -28,22 +28,22 @@ def log(text, level=INFO):
 
 
 class Console:
-    """stdout and stderr: to the log of VPX. Some games print at each turn: only the beginning is kept."""
+    """stdout and stderr: to the log of the game. The beginning goes in the log of VPX too: some games print at each turn."""
     encoding = 'utf-8'
 
     def __init__(self, level): self.level, self.line, self.left = level, '', 500
     full = property(lambda self: self.left <= 0)
 
     def write(self, s):
-        if self.full:
-            return len(s)
         *lines, self.line = (self.line + s).split('\n')
+        self.line = self.line[-10000:]
         for l in lines:
+            vpxhost.note(l.rstrip())
             if l.strip() and not self.full:
                 log(l.rstrip(), self.level)
                 self.left -= 1
                 if self.full:
-                    log('(the game prints too much: the rest is left out)', self.level)
+                    log('(the game prints a lot: the rest is in its own log)', self.level)
         return len(s)
 
     def flush(self): pass
@@ -177,6 +177,10 @@ def pygame():
     for n in 'display event key image transform font draw surfarray movie sprite joystick mouse'.split():
         modules['pygame.' + n] = main.__dict__[n] = Stub('pygame.' + n)
     modules['pygame.event'].__dict__.update(get=lambda *a: [], poll=lambda: NOTHING)
+    # The windows of the games asked it for their pixels; calling the system is not for a game
+    modules['ctypes'] = Stub('ctypes')
+    modules['ctypes'].__dict__.update(__path__=[])
+    modules['ctypes.util'] = Stub('ctypes.util')
     main.__dict__['Surface'] = Nothing
     return modules
 

@@ -14,6 +14,7 @@ OUT = os.path.join(os.path.abspath(sys.argv[1]), 'pyprocgame')
 WINDOWS = sys.platform == 'win32'
 # What no game can use
 LEFT_OUT = ('__pycache__', 'test', 'tests', 'idlelib', 'tkinter', 'turtledemo', 'turtle.py', 'ensurepip', 'lib2to3', 'site-packages', 'venv', 'config-3*', '_test*', '_ctypes_test*', 'xxlimited*', '_tkinter*', 'pydoc_data', 'tcl*', 'tk*')
+PROGRAM = 'pyprocgame-game' + ('.exe' if WINDOWS else '')
 LIBRARY = {'win32': 'vpx_pyprocgame.dll', 'darwin': 'libvpx_pyprocgame.dylib'}.get(sys.platform, 'libvpx_pyprocgame.so')
 
 
@@ -27,16 +28,20 @@ def copy(source, to):
 
 def main():
     root = sys.base_prefix
-    subprocess.run(['cargo', 'build', '--release', '--lib'], cwd=HERE, check=True, env=dict(os.environ, PYO3_PYTHON=sys.executable))
+    target = os.path.join(os.environ.get('CARGO_TARGET_DIR') or os.path.join(HERE, 'target'), 'release')
+    for what in (['-p', 'vpx-pyprocgame', '--lib'], ['-p', 'pyprocgame-game', '--bin', 'pyprocgame-game']):
+        subprocess.run(['cargo', 'build', '--release'] + what, cwd=HERE, check=True, env=dict(os.environ, PYO3_PYTHON=sys.executable))
     shutil.rmtree(OUT, ignore_errors=True)
-    copy(os.path.join(HERE, 'target', 'release', LIBRARY), os.path.join(OUT, LIBRARY))
+    # The plugin, and the program that runs a game, apart from VPX
+    for name in (LIBRARY, PROGRAM):
+        copy(os.path.join(target, name), os.path.join(OUT, name))
     for name in ('plugin.cfg', 'LICENSE', 'framework', 'fonts', 'wiring'):
         copy(os.path.join(HERE, name), os.path.join(OUT, name))
     # Python: the interpreter library and its standard modules
     if WINDOWS:
         for name in ('Lib', 'DLLs'):
             copy(os.path.join(root, name), os.path.join(OUT, 'python', name))
-        for dll in glob.glob(os.path.join(root, '*.dll')):  # Windows looks for them next to the plugin
+        for dll in glob.glob(os.path.join(root, '*.dll')):  # Windows looks for them next to the program
             copy(dll, os.path.join(OUT, os.path.basename(dll)))
     else:
         version = 'python%d.%d' % sys.version_info[:2]

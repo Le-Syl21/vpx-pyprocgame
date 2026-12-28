@@ -761,13 +761,26 @@ def m_os():
 def m_logging():
     l = real('logging')
 
-    class FileHandler(l.FileHandler):
-        def __init__(self, filename, *a, **k):
-            super().__init__(resolve(filename), *a, **k)
+    class FileHandler(l.Handler):
+        """The log files of the games: the plugin writes them, all in one, at its own pace."""
+        def __init__(self, filename='', *a, **k):
+            super().__init__()
+            self.baseFilename = resolve(filename)
+
+        def emit(self, record):
+            try:
+                import vpxhost
+                for line in self.format(record).split('\n'):
+                    vpxhost.note(line)
+            except Exception:
+                self.handleError(record)
 
     def basicConfig(**k):
-        if 'filename' in k:
-            k['filename'] = resolve(k['filename'])
+        if k.pop('filename', None):
+            k.pop('filemode', None)
+            k.pop('encoding', None)
+            k.pop('stream', None)
+            k['handlers'] = [FileHandler()]
         if 'stream' in k and isinstance(k['stream'], File):
             del k['stream']
         l.basicConfig(**k)

@@ -6,9 +6,9 @@ use std::{
     collections::HashMap,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, atomic::Ordering},
-    time::Duration,
 };
-use vpx_pyprocgame::{
+use common::wire::Start;
+use game::{
     host::{Frames, HOST},
     python,
 };
@@ -290,8 +290,17 @@ fn main() {
         }
     }));
     let cache = std::env::var_os("CACHE").map(PathBuf::from);
-    python::start(python::Game { folder, name: "test".into(), plugin, cache, python3: std::env::var_os("PYTHON3").map(PathBuf::from), sys11: false }).unwrap();
-    let ended = python::wait_end(Duration::from_secs(900));
+    let start = Start { folder, name: "test".into(), plugin, cache, python3: std::env::var_os("PYTHON3").map(PathBuf::from), ..Start::default() };
+    game::audio::MIXER.lock().unwrap().reset(48000.0);
+    game::guard::allow(&start);
+    let ended = match python::deep(move || python::run(&start)) {
+        Some(Ok(())) => true,
+        Some(Err(e)) => {
+            println!("The game stopped: {e}");
+            false
+        }
+        None => false,
+    };
     let t = table.lock().unwrap();
     let frames = HOST.display.current().map_or((0, 0, 0), |f| (f.width, f.height, f.number()));
     println!("ended {ended}; starts {}, hits {}, display {frames:?}, coils fired {:?}", t.starts, t.count, t.fired.iter().collect::<std::collections::BTreeMap<_, _>>());

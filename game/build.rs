@@ -1,4 +1,4 @@
-//! The plugin finds the Python of its own folder.
+//! The program finds the Python that is in its folder.
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     // A portable Python does not know where it was unpacked
@@ -11,8 +11,8 @@ fn main() {
         }
     }
     match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
-        Ok("macos") => println!("cargo:rustc-cdylib-link-arg=-Wl,-rpath,@loader_path/python/lib"),
-        Ok("linux") => println!("cargo:rustc-cdylib-link-arg=-Wl,-rpath,$ORIGIN/python/lib"),
+        Ok("macos") => println!("cargo:rustc-link-arg-bins=-Wl,-rpath,@loader_path/python/lib"),
+        Ok("linux") => println!("cargo:rustc-link-arg-bins=-Wl,-rpath,$ORIGIN/python/lib"),
         _ => {}
     }
 }

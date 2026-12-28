@@ -1,13 +1,15 @@
-//! The sound of the game: what `pygame.mixer` does, mixed here and sent to VPX as one stream.
+//! The sound of the game: what `pygame.mixer` does, mixed here and sent to the plugin as one stream.
 use std::{
     collections::HashMap,
     io::{Cursor, Read, Seek, SeekFrom},
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
+        Arc, LazyLock, Mutex,
         atomic::{AtomicBool, Ordering},
     },
+    time::{Duration, Instant},
 };
+use crate::{host::HOST, out};
 use symphonia::core::{
     codecs::audio::AudioDecoderOptions,
     formats::{FormatOptions, TrackType, probe::Hint},
@@ -16,8 +18,8 @@ use symphonia::core::{
 };
 
 fn trace(what: &str, path: &Path, volume: f32) {
-    if *crate::host::TRACE {
-        crate::log(crate::Level::Info, &format!("{:8.3} {what} {} at {volume:.2}", crate::host::HOST.time(), path.display()));
+    if *common::host::TRACE {
+        crate::log(crate::Level::Info, &format!("{:8.3} {what} {} at {volume:.2}", HOST.time(), path.display()));
     }
 }
 
@@ -55,6 +57,9 @@ impl Clip {
 
 /// Opens a sound file. Some programs wrote more than the format in the header of their WAV files: symphonia refuses them.
 fn open(path: &Path) -> std::io::Result<Box<dyn MediaSource>> {
+    if !crate::guard::may_read(path) {
+        return Err(std::io::ErrorKind::PermissionDenied.into());
+    }
     let mut file = std::fs::File::open(path)?;
     let mut head = Vec::new();
     file.by_ref().take(36).read_to_end(&mut head)?;
@@ -362,6 +367,52 @@ impl Mixer {
         }
         heard
     }
+}
+
+pub static MIXER: LazyLock<Mutex<Mixer>> = LazyLock::new(Mutex::default);
+
+/// Mixes ahead of what is heard, until the game stops.
+pub fn play(recorded: bool) {
+    const BLOCK: f64 = 0.01;
+    /// VPX takes the blocks once per frame: this is what it needs not to run dry
+    const AHEAD: f64 = 0.05;
+    let stopped = || HOST.stop.load(Ordering::Acquire);
+    let rate = MIXER.lock().unwrap().rate();
+    let block = || vec![[0.0; 2]; (rate * BLOCK) as usize];
+    if recorded {
+        // At the pace of the game: the plugin writes it in a file
+        let mut written = 0.0;
+        while !stopped() {
+            while written < HOST.time() {
+                let mut block = block();
+                MIXER.lock().unwrap().mix(&mut block);
+                out::sound(Some(&block));
+                written += BLOCK;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        return;
+    }
+    let (mut start, mut sent, mut silent) = (Instant::now(), 0.0, 1.0);
+    while !stopped() {
+        if silent >= 1.0 {
+            // Nothing to hear for a while: sends nothing, then starts afresh, as the clock of the sound card is not ours
+            if HOST.paused() || !MIXER.lock().unwrap().sounding() {
+                std::thread::sleep(Duration::from_millis(4));
+                continue;
+            }
+            (start, sent, silent) = (Instant::now(), 0.0, 0.0);
+        }
+        while sent < start.elapsed().as_secs_f64() + AHEAD {
+            let mut block = block();
+            let heard = !HOST.paused() && MIXER.lock().unwrap().mix(&mut block);
+            silent = if heard { 0.0 } else { silent + BLOCK };
+            sent += BLOCK;
+            out::sound(Some(&block));
+        }
+        std::thread::sleep(Duration::from_millis(4));
+    }
+    out::sound(None);
 }
 
 #[cfg(test)]
