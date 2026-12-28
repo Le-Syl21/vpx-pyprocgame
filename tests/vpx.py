@@ -54,7 +54,11 @@ def main():
     prefs, table = os.path.join(out, 'prefs'), os.path.join(out, 'table')
     os.makedirs(os.path.join(prefs, 'plugins'))
     if plugin != '-':
-        shutil.copytree(plugin, os.path.join(prefs, 'plugins', 'pyprocgame'))
+        to = os.path.join(prefs, 'plugins', 'pyprocgame')
+        if sys.platform == 'darwin':
+            subprocess.run(['cp', '-Rp', plugin, to], check=True)  # With the mark of what comes from the web, if it is there
+        else:
+            shutil.copytree(plugin, to)
     shutil.copytree(os.path.join(HERE, '..', 'examples', 'snake-byte'), table)
     subprocess.run([sys.executable, os.path.join(HERE, 'bot.py'), os.path.join(table, 'table.vbs'), os.path.join(table, 'Snake Byte.vbs'), '0.83', str(seconds)], check=True)
     with open(os.path.join(prefs, 'VPinballX.ini'), 'w') as f:

@@ -8,7 +8,7 @@ Depuis 2009, des propriétaires de vrais flippers remplacent leur électronique 
 
 Ce plugin les fait jouer dans Visual Pinball X 10.9, **dans les tables que vous avez déjà, sans toucher à leur script**, sous Windows, Linux et macOS.
 
-[![Cactus Canyon Continued dans Visual Pinball](docs/cactus-canyon.webp)](docs/films/cactus-canyon-continued.mp4)
+[![Cactus Canyon Continued dans Visual Pinball](docs/cactus-canyon-continued.webp)](docs/films/cactus-canyon-continued.mp4)
 
 *Cactus Canyon Continued, joué par le plugin. Cliquez pour le film avec le son.*
 
@@ -29,12 +29,6 @@ Ici, il y a un seul dossier à copier. Le plugin contient son propre Python 3.15
    | Windows | `%AppData%\VPinballX\10.9\plugins` |
    | Linux | `~/.local/share/VPinballX/10.9/plugins` |
    | macOS | `~/Library/Application Support/VPinballX/10.9/plugins` |
-
-   Sous macOS, le système refuse les fichiers venus du web qui ne sont pas signés selon les règles d'Apple. Tant que le plugin n'est pas signé, ouvrez une fois le Terminal et tapez :
-
-   ```
-   xattr -dr com.apple.quarantine ~/Library/Application\ Support/VPinballX/10.9/plugins/pyprocgame
-   ```
 
 4. Lancez une table, appuyez sur **F12** → **Plugin Settings** → **P-ROC games**, cochez **Enable**, puis quittez et relancez la table.
 
@@ -61,32 +55,32 @@ Si un dossier contient plusieurs tables, utilisez `pyprocgame/<nom du fichier de
 
 | | |
 |---|---|
-| [![Whirlwind V2](docs/whirlwind.webp)](docs/films/whirlwind-v2.mp4) | [![Judge Dredd: Deadworld Mod 2](docs/judge-dredd.webp)](docs/films/judge-dredd-deadworld.mp4) |
-| [Whirlwind V2](docs/films/whirlwind-v2.mp4) | [Judge Dredd: Deadworld Mod 2](docs/films/judge-dredd-deadworld.mp4) |
-| [![Earthshaker Aftershock](docs/earthshaker.webp)](docs/films/earthshaker-aftershock.mp4) | [![F-14 2.0](docs/f-14.webp)](docs/films/f-14-tomcat-2.mp4) |
-| [Earthshaker Aftershock](docs/films/earthshaker-aftershock.mp4) | [F-14 2.0](docs/films/f-14-tomcat-2.mp4) |
+| [![Judge Dredd: Deadworld Mod 2](docs/judge-dredd-deadworld.webp)](docs/films/judge-dredd-deadworld.mp4) | [![F-14 2.0](docs/f-14-tomcat-2.webp)](docs/films/f-14-tomcat-2.mp4) |
+| [Judge Dredd: Deadworld Mod 2](docs/films/judge-dredd-deadworld.mp4) | [F-14 2.0](docs/films/f-14-tomcat-2.mp4) |
+| [![Whirlwind V2](docs/whirlwind-v2.webp)](docs/films/whirlwind-v2.mp4) | [![Earthshaker Aftershock](docs/earthshaker-aftershock.webp)](docs/films/earthshaker-aftershock.mp4) |
+| [Whirlwind V2](docs/films/whirlwind-v2.mp4) | [Earthshaker Aftershock](docs/films/earthshaker-aftershock.mp4) |
 
-Films avec le son, joués par un petit programme (il ne joue pas très bien) : [Cactus Canyon Continued](docs/films/cactus-canyon-continued.mp4), [T2](docs/films/terminator-2.mp4), [Grand Lizard](docs/films/grand-lizard.mp4), [Snake Byte](docs/films/snake-byte.mp4).
+Chaque jeu a son film dans le tableau ci-dessous. Ils sont enregistrés en direct dans Visual Pinball sur un Mac, avec tous les sons : la bille, les batteurs, et la musique du jeu quand son auteur l'a publiée. C'est un petit programme qui joue, pas très bien.
 
 Les jeux ne sont pas fournis : ils appartiennent à leurs auteurs, qui les publient gratuitement. Téléchargez-les depuis les liens ; [cette page](docs/GAMES.fr.md) dit quoi prendre pour chacun. Les tables sont celles de tous les jours, sur les sites habituels.
 
-| Jeu | Auteur | Table | État |
-|---|---|---|---|
-| [Cactus Canyon Continued](https://github.com/CarnyPriest/CCCforVP) | Eric Priepke, version Visual Pinball par CarnyPriest | Cactus Canyon (Bally 1998) | joue, rien ne manque |
-| [Judge Dredd: Deadworld Mod 2](https://github.com/clempo2/JD2-pyprocgame) | clempo2, d'après le jeu de Gerry Stellenberg | Judge Dredd (Bally 1993) | joue, rien ne manque |
-| [le même avec SkeletonGame](https://github.com/clempo2/JD2-SkeletonGame) | clempo2 | Judge Dredd (Bally 1993) | joue, rien ne manque |
-| [Judge Dredd](https://github.com/preble/JD-pyprocgame) | Gerry Stellenberg, Adam Preble | Judge Dredd (Bally 1993) | joue, rien ne manque |
-| [F-14 2.0](https://github.com/Snux/F14-P-ROC) | Mark Sunnucks | F-14 Tomcat (Williams 1987) | joue, fichiers manquants (sons) |
-| [Whirlwind V2](https://github.com/mypinballs/whirlwind) | Jim Askey (myPinballs) | Whirlwind (Williams 1990) | joue, fichiers manquants (sons) |
-| [Earthshaker Aftershock](https://github.com/scottdanesi/earthshaker-aftershock) | Scott Danesi | Earthshaker (Williams 1989) | joue, fichiers manquants (sons) |
-| [Grand Lizard](https://github.com/kneissl/GrandLizard) | kneissl | Grand Lizard (Williams 1986) | joue |
-| [Creature](https://github.com/preble/creature) | Adam Preble | Creature from the Black Lagoon (Bally 1992) | joue ; une première ébauche, avec peu de règles |
-| [T2 (exemple de SkeletonGame)](https://github.com/mjocean/T2Game) | Michael Ocean | Terminator 2 (Williams 1991) | joue ; un exemple, fichiers manquants |
-| [SkeletonProc](https://github.com/horseyhorsey/SkeletonGameVisualPinball10) | horseyhorsey | la sienne, fournie avec | joue ; un exemple |
+| Jeu | Auteur | Table | État | Son du jeu | Film |
+|---|---|---|---|---|---|
+| [Cactus Canyon Continued](https://github.com/CarnyPriest/CCCforVP) | Eric Priepke, version Visual Pinball par CarnyPriest | Cactus Canyon (Bally 1998) | joue | complet | [▶](docs/films/cactus-canyon-continued.mp4) |
+| [Judge Dredd: Deadworld Mod 2](https://github.com/clempo2/JD2-pyprocgame) | clempo2, d'après le jeu de Gerry Stellenberg | Judge Dredd (Bally 1993) | joue | complet | [▶](docs/films/judge-dredd-deadworld.mp4) |
+| [le même avec SkeletonGame](https://github.com/clempo2/JD2-SkeletonGame) | clempo2 | Judge Dredd (Bally 1993) | joue | complet |  |
+| [Judge Dredd](https://github.com/preble/JD-pyprocgame) | Gerry Stellenberg, Adam Preble | Judge Dredd (Bally 1993) | joue | complet | [▶](docs/films/judge-dredd.mp4) |
+| [F-14 2.0](https://github.com/Snux/F14-P-ROC) | Mark Sunnucks | F-14 Tomcat (Williams 1987) | joue | musique, voix et bruitages ; 4 bruitages non publiés | [▶](docs/films/f-14-tomcat-2.mp4) |
+| [Whirlwind V2](https://github.com/mypinballs/whirlwind) | Jim Askey (myPinballs) | Whirlwind (Williams 1990) | joue | non publié | [▶](docs/films/whirlwind-v2.mp4) |
+| [Earthshaker Aftershock](https://github.com/scottdanesi/earthshaker-aftershock) | Scott Danesi | Earthshaker (Williams 1989) | joue | non publié | [▶](docs/films/earthshaker-aftershock.mp4) |
+| [Grand Lizard](https://github.com/kneissl/GrandLizard) | kneissl | Grand Lizard (Williams 1986) | joue | musique et bruitages ; 1 bruitage non publié | [▶](docs/films/grand-lizard.mp4) |
+| [Creature](https://github.com/preble/creature) | Adam Preble | Creature from the Black Lagoon (Bally 1992) | joue ; une première ébauche, avec peu de règles | non publié | [▶](docs/films/creature.mp4) |
+| [T2 (exemple de SkeletonGame)](https://github.com/mjocean/T2Game) | Michael Ocean | Terminator 2 (Williams 1991) | joue ; un exemple, images aussi non publiées | non publié | [▶](docs/films/terminator-2.mp4) |
+| [SkeletonProc](https://github.com/horseyhorsey/SkeletonGameVisualPinball10) | horseyhorsey | la sienne, fournie avec | joue ; un exemple | musique et bruitages ; 4 non publiés | [▶](docs/films/skeletonproc.mp4) |
 
 Pas jouables pour l'instant : Iron Man HD, Pin-Bot, The Addams Family, F-14 Second Sortie et les deux Indiana Jones. Leur version publiée est incomplète : il manque des modules entiers, ou une version privée de la bibliothèque. Si vous êtes l'auteur de l'un d'eux, [écrivez-nous](https://github.com/Le-Syl21/vpx-pyprocgame/issues) : le reste est prêt.
 
-« Fichiers manquants » veut dire que l'auteur n'a pas publié certains sons, images ou polices, le plus souvent faute d'en avoir les droits. Le plugin les remplace (silence, image noire, police la plus proche) et le jeu continue. Leurs noms sont dans le journal de Visual Pinball.
+« Non publié » veut dire que l'auteur n'a pas mis ces fichiers en ligne, le plus souvent faute d'en avoir les droits. Le plugin les remplace (silence, image noire, police la plus proche) et le jeu continue. Leurs noms sont dans le journal de Visual Pinball. Les bruits de la table (bille, batteurs, bumpers) sont toujours là : ils viennent de Visual Pinball.
 
 ## Écrire ou modifier un jeu
 
@@ -94,7 +88,9 @@ Vous pouvez écrire vos règles **directement en Python 3**. Le plugin regarde c
 
 **L'exemple.** [`examples/snake-byte`](examples/snake-byte) est une petite table avec un jeu complet, en moins de 300 lignes de Python 3 commentées : mode d'attente, trois billes, bille sauvée, lettres à épeler, jackpot, bonus, jusqu'à quatre joueurs. Copiez-le et partez de là.
 
-<img src="docs/snake-byte.webp" width="270" alt="Snake Byte, la table d'exemple">
+<a href="docs/films/snake-byte.mp4"><img src="docs/snake-byte.webp" width="480" alt="Snake Byte, la table d'exemple"></a>
+
+*Cliquez pour le film.*
 
 **Les jeux existants, en Python 3.** Chaque jeu auquel vous jouez est aussi laissé en Python 3 lisible, commentaires compris, dans le dossier des préférences de Visual Pinball (celui qui contient `plugins`) :
 
@@ -106,9 +102,11 @@ Prenez-y un fichier, modifiez-le, et mettez-le à la place de l'original dans le
 
 **Ce qu'un jeu peut utiliser** : [pyprocgame](http://pyprocgame.pindev.org) et [SkeletonGame](http://mjocean.github.io/PyProcGameHD-SkeletonGame/) sont dans le plugin, avec les modules standards de Python, PyYAML et Pillow. Un jeu qui a son propre dossier `procgame` utilise le sien.
 
+**Les chemins.** Tout ce dont le jeu a besoin est dans son dossier `pyprocgame`, à côté de la table. Partez du dossier de votre fichier : `HERE = os.path.dirname(os.path.abspath(__file__))`, comme dans Snake Byte. Les jeux anciens demandent souvent un chemin de l'ordinateur de leur auteur (`C:\P-ROC\...`, `./games/jd/sound/...`) : le plugin cherche alors le même fichier dans ce dossier, sans rien modifier.
+
 **Le câblage.** Tables et jeux sont en général d'accord, car les deux utilisent les numéros du manuel de la machine. Quand un jeu est câblé autrement, un petit fichier fait la correspondance : voir [`wiring`](wiring/README.md).
 
-**En cas de problème**, les erreurs du jeu sont dans le journal de Visual Pinball (`vpinball.log`), avec la ligne du fichier. Lancez Visual Pinball avec la variable d'environnement `PYPROCGAME_TRACE=1` pour voir chaque contact et chaque bobine.
+**En cas de problème**, les erreurs du jeu sont dans le journal de Visual Pinball (`vpinball.log`), avec la ligne du fichier. Lancez Visual Pinball avec la variable d'environnement `PYPROCGAME_TRACE=1` pour voir chaque contact, chaque bobine et chaque son.
 
 ## Comment ça marche
 
