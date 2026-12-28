@@ -1,7 +1,7 @@
 //! Windows: the program of a game is started in an AppContainer, the box of the applications of the Microsoft Store. It
-//! reads and writes only the folders it is given, and has no network. It starts no other program, and a job limits its
+//! reads only the folders it is given, writes nowhere, and has no network. It starts no other program, and a job limits its
 //! memory, its processors and its priority.
-use super::{Order, Program, Taken};
+use super::{Order, Program};
 use common::{Level, log};
 use std::{
     ffi::{OsStr, OsString, c_void},
@@ -31,7 +31,7 @@ use windows_sys::{
             ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS},
             Threading::{
                 BELOW_NORMAL_PRIORITY_CLASS, CREATE_UNICODE_ENVIRONMENT, CreateProcessW, DETACHED_PROCESS, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT, GetCurrentProcess, GetExitCodeProcess, GetProcessAffinityMask,
-                GetProcessIoCounters, IO_COUNTERS, InitializeProcThreadAttributeList, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_JOB_LIST,
+                InitializeProcThreadAttributeList, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_JOB_LIST,
                 PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, PROCESS_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOEXW, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject,
             },
         },
@@ -41,9 +41,8 @@ use windows_sys::{
 
 /// To read a file, and to run it: for the folder of the plugin.
 const READ_AND_RUN: u32 = 0x0012_00a9;
+/// Not to run: Windows loads no library from the folder of a game.
 const READ: u32 = 0x0012_0089;
-/// To read, write and delete. Not to run: Windows loads no library from the folder of a game.
-const CHANGE: u32 = 0x0013_019f;
 /// "All the application packages": every box of this computer.
 const ALL_BOXES: &str = "S-1-15-2-1";
 const ALREADY_EXISTS: HRESULT = 0x8007_00b7_u32 as i32;
@@ -73,16 +72,12 @@ impl Process {
         }
         Some((!self.killed).then_some(code as i32))
     }
-    /// `piped`: what the program wrote in its pipe, that Windows counts with the files.
-    pub fn taken(&self, piped: u64) -> Taken {
+    /// What it takes of the memory, in bytes.
+    pub fn memory(&self) -> u64 {
         let mut m = PROCESS_MEMORY_COUNTERS { cb: size_of::<PROCESS_MEMORY_COUNTERS>() as u32, ..Default::default() };
-        let mut io = IO_COUNTERS::default();
-        // SAFETY: a program of ours, and structures to fill
-        unsafe {
-            K32GetProcessMemoryInfo(self.handle.as_raw_handle(), &mut m, m.cb);
-            GetProcessIoCounters(self.handle.as_raw_handle(), &mut io);
-        }
-        Taken { memory: m.PagefileUsage as u64, disk: io.WriteTransferCount.saturating_sub(piped) }
+        // SAFETY: a program of ours, and a structure to fill
+        unsafe { K32GetProcessMemoryInfo(self.handle.as_raw_handle(), &mut m, m.cb) };
+        m.PagefileUsage as u64
     }
 }
 
@@ -224,8 +219,7 @@ fn container(order: &Order) -> io::Result<Sid> {
     let game = Sid::of_game(&order.folder)?;
     let plugin = order.program.parent().unwrap_or(&order.folder);
     open(plugin, &Sid::of_all()?, READ_AND_RUN)?;
-    order.read.iter().filter(|p| *p != plugin).try_for_each(|p| open(p, &game, READ))?;
-    order.write.iter().try_for_each(|p| open(p, &game, CHANGE))?;
+    [&order.folder].into_iter().chain(&order.read).filter(|p| *p != plugin).try_for_each(|p| open(p, &game, READ))?;
     Ok(game)
 }
 
@@ -236,7 +230,7 @@ fn job(order: &Order) -> io::Result<OwnedHandle> {
     basic.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_ACTIVE_PROCESS | JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_PRIORITY_CLASS | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
     basic.ActiveProcessLimit = ONLY_THIS_PROCESS;
     basic.PriorityClass = BELOW_NORMAL_PRIORITY_CLASS;
-    limits.ProcessMemoryLimit = order.limits.memory as usize;
+    limits.ProcessMemoryLimit = order.memory as usize;
     let (mut ours, mut system) = (0, 0);
     // SAFETY: structures that live until the end of the calls, with their sizes
     unsafe {

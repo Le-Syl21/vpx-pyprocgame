@@ -41,11 +41,11 @@ A game is a program, written by somebody you may not know. So it does not run in
 | A game can | A game cannot, and the log says when it tried |
 |---|---|
 | read its own folder and the plugin | read your documents, or anything else |
-| save its settings, scores and texts in its own folder | write anywhere else, or leave a program or a script there |
+| have the plugin save its settings, scores and texts in its folder | write a file by itself, change its own program, or leave a program or a script |
 | draw, play sounds, move the coils of the table | use the network: nothing is sent, nothing is downloaded |
 | take 256 MB of memory, 256 MB of disk and, on Windows and Linux, half of the processors, always after the table | start another program, or stay when you quit the table |
 
-The lock is the one of the system: AppContainer on Windows, Landlock and seccomp on Linux (kernel 5.13 or later), the sandbox of macOS. Python has a second one, that explains what was refused, and that keeps programs and scripts out of the folder of the game: the system cannot tell them from data. The log of Visual Pinball says if the game is isolated; if your system is too old for that, it says so too: then play only the games you trust.
+The lock is the one of the system: AppContainer on Windows, Landlock and seccomp on Linux (kernel 5.13 or later), the sandbox of macOS. A game opens no file to write, not even in its own folder: it asks the plugin, that checks the folder, the name and the size, and writes only files of data, from a short list. Python has a second lock, that explains what was refused. The log of Visual Pinball says if the game is isolated; if your system is too old for that, it says so too: then play only the games you trust.
 
 Before each release, a bad game tries on each system to steal a file, to run a command, to download, and to fill the memory, the disk or the display: see [`tests/bad-game`](tests/bad-game). No lock is perfect: if you find a way out, please [open an issue](https://github.com/Le-Syl21/vpx-pyprocgame/issues).
 

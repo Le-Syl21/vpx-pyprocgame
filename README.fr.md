@@ -41,11 +41,11 @@ Un jeu est un programme, écrit par quelqu'un que vous ne connaissez peut-être 
 | Un jeu peut | Un jeu ne peut pas, et le journal dit quand il a essayé |
 |---|---|
 | lire son dossier et le plugin | lire vos documents, ni rien d'autre |
-| enregistrer ses réglages, ses scores et ses textes dans son dossier | écrire ailleurs, ni y laisser un programme ou un script |
+| faire enregistrer ses réglages, ses scores et ses textes par le plugin, dans son dossier | écrire un fichier lui-même, changer son propre programme, ni laisser un programme ou un script |
 | dessiner, jouer des sons, actionner les bobines de la table | utiliser le réseau : rien n'est envoyé, rien n'est téléchargé |
 | prendre 256 Mo de mémoire, 256 Mo de disque et, sous Windows et Linux, la moitié des processeurs, toujours après la table | lancer un autre programme, ni rester quand vous quittez la table |
 
-Le verrou est celui du système : AppContainer sous Windows, Landlock et seccomp sous Linux (noyau 5.13 ou plus récent), le bac à sable de macOS. Python en a un second, qui explique ce qui a été refusé, et qui empêche d'écrire des programmes et des scripts dans le dossier du jeu : le système ne les distingue pas des données. Le journal de Visual Pinball dit si le jeu est isolé ; si votre système est trop ancien pour cela, il le dit aussi : ne jouez alors qu'aux jeux en qui vous avez confiance.
+Le verrou est celui du système : AppContainer sous Windows, Landlock et seccomp sous Linux (noyau 5.13 ou plus récent), le bac à sable de macOS. Un jeu n'ouvre aucun fichier en écriture, même dans son dossier : il demande au plugin, qui vérifie le dossier, le nom et la taille, et n'écrit que des fichiers de données, d'une courte liste. Python a un second verrou, qui explique ce qui a été refusé. Le journal de Visual Pinball dit si le jeu est isolé ; si votre système est trop ancien pour cela, il le dit aussi : ne jouez alors qu'aux jeux en qui vous avez confiance.
 
 Avant chaque version, un mauvais jeu essaie sur chaque système de voler un fichier, de lancer une commande, de télécharger, et de remplir la mémoire, le disque ou l'afficheur : voir [`tests/bad-game`](tests/bad-game). Aucun verrou n'est parfait : si vous trouvez une sortie, [ouvrez une issue](https://github.com/Le-Syl21/vpx-pyprocgame/issues).
 

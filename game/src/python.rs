@@ -4,8 +4,11 @@ use crate::{
     host::{Dots, HOST},
     log, out,
 };
-use common::wire::Start;
-use pyo3::{prelude::*, types::PyDict};
+use common::{
+    files::{Ask, How, Refusal},
+    wire::Start,
+};
+use pyo3::{exceptions::PyOSError, prelude::*, types::PyDict};
 use std::{ffi::CString, path::PathBuf, time::Duration};
 
 /// What the Python part asks for.
@@ -30,6 +33,52 @@ pub mod vpxhost {
     #[pyfunction]
     fn note(text: &str) {
         out::note(text);
+    }
+
+    // ---- The files to write
+
+    fn asked(py: Python<'_>, ask: Ask, path: &str) -> PyResult<u32> {
+        py.detach(|| out::ask(&ask)).map_err(|Refusal(why)| {
+            let text = match why {
+                13 => "Permission denied",
+                2 => "No such file or directory",
+                17 => "File exists",
+                20 => "Not a directory",
+                21 => "Is a directory",
+                28 => "No space left on device",
+                _ => "Input/output error",
+            };
+            PyOSError::new_err((why, text, path.to_owned()))
+        })
+    }
+    /// `how`: 0 empty, 1 as it is, 2 as it is and it must be there, 3 it must not be there. Gives its number.
+    #[pyfunction]
+    fn file_open(py: Python<'_>, path: &str, how: u8) -> PyResult<u32> {
+        let how = [How::New, How::Keep, How::Old, How::First][how.min(3) as usize];
+        asked(py, Ask::Open { path: path.into(), how }, path)
+    }
+    #[pyfunction]
+    fn file_write(py: Python<'_>, file: u32, at: u64, bytes: Vec<u8>, path: &str) -> PyResult<()> {
+        asked(py, Ask::Write { file, at, bytes }, path).map(|_| ())
+    }
+    #[pyfunction]
+    fn file_cut(py: Python<'_>, file: u32, size: u64, path: &str) -> PyResult<()> {
+        asked(py, Ask::Cut { file, size }, path).map(|_| ())
+    }
+    #[pyfunction]
+    fn file_close(py: Python<'_>, file: u32) -> PyResult<()> {
+        asked(py, Ask::Close { file }, "").map(|_| ())
+    }
+    #[pyfunction]
+    fn file_change(py: Python<'_>, what: &str, path: &str, to: &str) -> PyResult<()> {
+        let of = |path: &str| path.to_owned();
+        let ask = match what {
+            "remove" => Ask::Remove { path: of(path) },
+            "mkdir" => Ask::MakeFolder { path: of(path) },
+            "rmdir" => Ask::RemoveFolder { path: of(path) },
+            _ => Ask::Rename { from: of(path), to: of(to) },
+        };
+        asked(py, ask, path).map(|_| ())
     }
 
     // ---- The board
@@ -164,6 +213,7 @@ fn initialize(home: Option<&std::path::Path>) -> PyResult<()> {
         None => Python::initialize(),
     }
     Python::attach(|py| {
+        add_module(py, "files", include_str!("../py/files.py"))?;
         add_module(py, "py2rt", include_str!("../py/py2rt.py"))?;
         add_module(py, "runner", include_str!("../py/runner.py"))?;
         add_module(py, "hd", include_str!("../py/hd.py"))

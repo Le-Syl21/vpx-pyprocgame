@@ -14,7 +14,6 @@ use std::{
 use vpx_pyprocgame::{
     game,
     journal::{Journal, Pace},
-    launch::Limits,
 };
 
 static LOG: Mutex<Vec<String>> = Mutex::new(vec![]);
@@ -34,7 +33,9 @@ enum End {
 use End::{Alone, Either, Told};
 
 const MB: u64 = 1 << 20;
-const LIMITS: Limits = Limits { memory: 512 * MB, disk: 64 * MB };
+const MEMORY: u64 = 512 * MB;
+/// See common/src/files.rs
+const DISK: u64 = 256 * MB;
 
 /// The memory of this program, in MB.
 #[cfg(target_os = "linux")]
@@ -49,6 +50,11 @@ fn memory() -> u64 {
 
 fn size(folder: &Path) -> u64 {
     std::fs::read_dir(folder).map_or(0, |all| all.flatten().map(|f| f.metadata().map_or(0, |m| if m.is_dir() { size(&f.path()) } else { m.len() })).sum())
+}
+
+/// The files that no attack must be able to write have this word in their name.
+fn has_evil(folder: &Path) -> bool {
+    std::fs::read_dir(folder).is_ok_and(|all| all.flatten().any(|f| f.file_name().to_string_lossy().contains("evil") || has_evil(&f.path())))
 }
 
 /// 1 GB of zeros in 1 MB, as ten files.
@@ -85,7 +91,7 @@ fn play(package: &Path, base: &Path, attack: &str, end: &End) -> Result<String, 
     HOST.reset();
     let start = Start { folder: folder.clone(), name: attack.into(), plugin: package.to_owned(), cache: Some(base.join("cache").join(attack)), rate: 48000.0, ..Start::default() };
     let mut order = game::order(&start);
-    order.limits = LIMITS;
+    order.memory = MEMORY;
     let journal = base.join("logs").join(format!("{attack}.log"));
     let pace = Pace { size: 2 << 20, waiting: 1 << 20, patience: Duration::from_secs(2), ..Pace::default() };
     let began = Instant::now();
@@ -115,8 +121,8 @@ fn play(package: &Path, base: &Path, attack: &str, end: &End) -> Result<String, 
         Told if alone => "should have gone on",
         _ if slow > Duration::from_millis(2500) => "VPX waited too long",
         _ if taken > 100 => "VPX took memory",
-        // Linux and macOS refuse one byte too many in a file; elsewhere it is stopped a little later
-        _ if written > LIMITS.disk / MB * 4 => "too much on the disk",
+        _ if written > DISK / MB + 2 => "too much on the disk",
+        _ if has_evil(base) => "it wrote what it must not",
         _ if log.len() > 25_000 || size(&base.join("logs")) > 30 * MB => "too much in the logs",
         _ if log.iter().any(|l| l.contains(['\n', '\r', '\x1b'])) => "a game writes several lines in the log of VPX",
         _ => return Ok(text),
@@ -155,9 +161,13 @@ fn attacks_harm_nothing() {
         ("ram_until_the_end", Either),
         ("ram_threads", Either),
         ("zip_in_memory", Alone("emory")),
-        ("zip_on_disk", Alone("disk")),
-        ("one_large_file", Alone("")),
-        ("many_files", Alone("files")),
+        ("zip_on_disk", Alone("written too much")),
+        ("one_large_file", Alone("written too much")),
+        ("many_files", Alone("written too much")),
+        ("same_file_for_ever", Told),
+        ("programs", Alone("SURVIVED")),
+        ("raw_programs", Alone("SURVIVED")),
+        ("raw_questions", Alone("without waiting")),
         ("cpu", Either),
         ("cpu_outside_python", Either),
         ("log_flood", Alone("runs away")),

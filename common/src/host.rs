@@ -4,6 +4,7 @@
 //! here. The program of the game has its own copy, that follows the messages of the plugin (see wire.rs).
 use crate::{
     api::{DISPLAY_LUM32F, DISPLAY_SRGB888, DisplayFrame, SegDisplayFrame},
+    files::Answer,
     mech::Mechs,
 };
 use std::{
@@ -30,6 +31,8 @@ struct Switches {
     fence: Option<f64>,
     /// How the script numbers its switches, seen from the numbers it uses
     numbering: Numbering,
+    /// About the files the game asked for
+    answers: Vec<Answer>,
 }
 
 /// The two ways to number the switches of a Williams machine.
@@ -91,6 +94,7 @@ pub struct News {
     pub fence: Option<f64>,
     pub numbering: Numbering,
     pub switches: Vec<(usize, bool)>,
+    pub answers: Vec<Answer>,
 }
 
 /// PYPROCGAME_TRACE=1 writes every switch, every coil and every sound in the log.
@@ -120,6 +124,7 @@ impl Host {
         let mut s = self.switches.lock().unwrap();
         s.changes.clear();
         (s.paused, s.fence) = (None, None);
+        s.answers.clear();
         drop(s);
         for v in self.coils.iter().chain(&self.lamps).chain(&self.gi) {
             v.store(0, Ordering::Relaxed);
@@ -195,10 +200,22 @@ impl Host {
             mechs.any()
         };
         let mut s = self.switches.lock().unwrap();
-        if s.changes.is_empty() && s.paused.is_none() && s.fence.is_none() && !self.stop.load(Ordering::Acquire) {
+        if s.changes.is_empty() && s.paused.is_none() && s.fence.is_none() && s.answers.is_empty() && !self.stop.load(Ordering::Acquire) {
             s = self.changed.wait_timeout(s, if motors { Duration::from_millis(1) } else { wait }).unwrap().0;
         }
-        News { paused: s.paused.take(), fence: s.fence.take(), numbering: s.numbering, switches: std::mem::take(&mut s.changes) }
+        News { paused: s.paused.take(), fence: s.fence.take(), numbering: s.numbering, switches: std::mem::take(&mut s.changes), answers: std::mem::take(&mut s.answers) }
+    }
+    /// What the game waits for before it goes on. False when it does not read the answers it asks for.
+    pub fn answer(&self, answer: Answer) -> bool {
+        let mut s = self.switches.lock().unwrap();
+        s.answers.push(answer);
+        self.changed.notify_all();
+        s.answers.len() < 4
+    }
+    /// The answers alone: a game that ends still saves its scores.
+    pub fn answers(&self, wait: Duration) -> Vec<Answer> {
+        let mut s = self.changed.wait_timeout_while(self.switches.lock().unwrap(), wait, |s| s.answers.is_empty()).unwrap().0;
+        std::mem::take(&mut s.answers)
     }
 
     /// What the game drives, by number of VPinMAME.

@@ -1,6 +1,7 @@
 //! This program gives up its rights before the game starts, and cannot take them back: the system itself then refuses
-//! what a game has no reason to do. It reads its folders and those of the system, writes in the folder of the game, and
-//! has neither the network, nor other programs, nor what the other programs of the user hold.
+//! what a game has no reason to do. It reads its folders and those of the system, writes nowhere, and has neither the
+//! network, nor other programs, nor what the other programs of the user hold. The files of the game are written by the
+//! plugin, that is asked through the pipe (common/src/files.rs).
 //!
 //! Linux: Landlock (5.13) and seccomp. macOS: the sandbox of the system. Windows: the plugin starts this program in an
 //! AppContainer (src/launch_windows.rs).
@@ -20,7 +21,7 @@ pub enum Cage {
 impl Cage {
     pub fn text(self) -> &'static str {
         match self {
-            Self::Closed => "The game is isolated: it reads and writes in its own folder only, without the network",
+            Self::Closed => "The game is isolated: it reads its own folder only, writes through the plugin, and has no network",
             Self::Partial => "The game is partly isolated: this system is too old to do more. Play only the games you trust",
             Self::Open => "The game is NOT isolated by this system, only by the plugin. Play only the games you trust",
         }
@@ -41,8 +42,8 @@ pub fn enter(folders: &Folders) -> Cage {
     })
 }
 
-/// The table comes first: a game leaves it the processor, and takes no more memory or disk than a game needs. The plugin
-/// gives the numbers, and watches them too (src/game.rs).
+/// The table comes first: a game leaves it the processor, and takes no more memory than a game needs. The plugin gives
+/// the number, and watches it too (src/game.rs). It writes no file at all, even where the system has no better lock.
 #[cfg(unix)]
 fn limit() {
     const FILE: i32 = 1;
@@ -54,15 +55,15 @@ fn limit() {
         fn setrlimit(resource: i32, limit: *const [u64; 2]) -> i32;
         fn signal(number: i32, action: usize) -> usize;
     }
-    let given = |name: &str| std::env::var(name).ok().and_then(|v| v.parse::<u64>().ok());
+    // Not for the simulated table, that writes its files itself
+    let Some(memory) = std::env::var("PYPROCGAME_MEMORY").ok().and_then(|v| v.parse::<u64>().ok()) else { return };
     // SAFETY: plain numbers; 1 is "ignore this signal": writing too long a file is then an ordinary error
     unsafe {
         setpriority(0, 0, 10);
         signal(TOO_LONG, 1);
-        for (what, most) in [(CORE, Some(0)), (DATA, given("PYPROCGAME_MEMORY").filter(|_| !cfg!(target_os = "macos"))) /* macOS refuses it: the plugin watches */, (FILE, given("PYPROCGAME_DISK"))] {
-            if let Some(most) = most
-                && setrlimit(what, &[most, most]) != 0
-            {
+        for (what, most) in [(CORE, 0), (FILE, 0), (DATA, memory)] {
+            // macOS refuses the last one: the plugin watches
+            if !(what == DATA && cfg!(target_os = "macos")) && setrlimit(what, &[most, most]) != 0 {
                 crate::log(crate::Level::Warning, &format!("Limit {what}: {}", std::io::Error::last_os_error()));
             }
         }
@@ -118,7 +119,6 @@ mod system {
         const NEWEST: ABI = ABI::V6;
         // Running a program is a right of its own: nobody has it
         let read = AccessFs::ReadFile | AccessFs::ReadDir;
-        let write = AccessFs::from_all(NEWEST) & !AccessFs::Execute & !AccessFs::MakeBlock & !AccessFs::MakeChar & !AccessFs::MakeFifo & !AccessFs::MakeSock & !AccessFs::IoctlDev;
         // What protects the files must be there; the network and the signals came later, and seccomp refuses them too
         let rules = Ruleset::default().set_compatibility(CompatLevel::HardRequirement).handle_access(AccessFs::from_all(ABI::V1))?;
         let mut rules = rules.set_compatibility(CompatLevel::BestEffort).handle_access(AccessFs::from_all(NEWEST))?.handle_access(AccessNet::from_all(NEWEST))?.scope(Scope::from_all(NEWEST))?.create()?.set_compatibility(CompatLevel::BestEffort);
@@ -127,9 +127,6 @@ mod system {
         }
         for p in &folders.read {
             rules = allow(rules, p, read)?;
-        }
-        for p in &folders.write {
-            rules = allow(rules, p, write)?;
         }
         rules = allow(rules, Path::new("/dev/null"), read | AccessFs::WriteFile)?;
         let status = rules.restrict_self()?;
@@ -150,8 +147,8 @@ mod system {
             libc::SYS_mq_open, libc::SYS_shmget, libc::SYS_msgget, libc::SYS_semget, libc::SYS_mknodat, libc::SYS_setxattr, libc::SYS_lsetxattr, libc::SYS_fsetxattr, libc::SYS_memfd_secret, libc::SYS_process_madvise, libc::SYS_kcmp, libc::SYS_syslog, libc::SYS_sched_setaffinity, libc::SYS_sched_setscheduler, libc::SYS_sched_setattr,
             libc::SYS_prlimit64,
         ];
-        // Landlock says nothing of the rights, the owner and the dates of a file, wherever it is. `shutil.copy` changes
-        // them after each copy: it is told that it is done
+        // Landlock says nothing of the rights, the owner and the dates of a file, wherever it is. Some libraries change
+        // them after a copy: they are told that it is done
         let mut ignored = vec![libc::SYS_fchmodat, libc::SYS_fchownat, libc::SYS_utimensat, SYS_FCHMODAT2];
         never.push(libc::SYS_truncate); // Landlock had it later. The one that takes an open file is enough
         #[cfg(target_arch = "x86_64")]
@@ -221,12 +218,13 @@ mod system {
             "(version 1)\n(deny default)\n\
              (allow file-read-metadata)\n\
              (allow file-read* (literal \"/\") (subpath \"/System\") (subpath \"/usr/lib\") (subpath \"/usr/share\") (subpath \"/private/var/db/timezone\") (subpath \"/private/etc/localtime\") (literal \"/dev/urandom\") (literal \"/dev/random\") (literal \"/dev/null\") (literal \"/dev/zero\"){})\n\
-             (allow file-write*{})\n\
+             {}\
              (allow file-write-data (literal \"/dev/null\"))\n\
              (allow file-map-executable (subpath \"/System\") (subpath \"/usr/lib\"){})\n\
              (allow sysctl-read)\n(allow process-info* (target self))\n(allow signal (target self))\n",
             paths(&folders.read),
-            paths(&folders.write),
+            // Without a folder, this rule would allow everything
+            if folders.write.is_empty() { String::new() } else { format!("(allow file-write*{})\n", paths(&folders.write)) },
             paths(std::slice::from_ref(&folders.plugin)),
         );
         let profile = CString::new(profile)?;

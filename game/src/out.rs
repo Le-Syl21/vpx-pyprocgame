@@ -1,13 +1,15 @@
 //! Where the coils, the frames and the sounds of the game go: to the plugin, or to the simulated table of the tests.
 use common::{
     Level,
+    files::{Answer, Ask, Keeper, Refusal},
     host::{CHARACTERS, COILS, Dots, GI, HOST, LAMPS},
     wire,
 };
 use std::{
     fs::File,
     io::{self, BufWriter, Write},
-    sync::{Mutex, OnceLock},
+    sync::{Condvar, Mutex, OnceLock, mpsc},
+    time::Duration,
 };
 
 /// The pipe to the plugin, and what was sent last.
@@ -40,6 +42,44 @@ fn log(level: Level, text: &str) {
 /// A line of the log of the game itself.
 pub fn note(text: &str) {
     send(|p| wire::write_note(&mut p.to, text));
+}
+
+/// The answer to the file that was asked for.
+static ANSWER: (Mutex<Option<Answer>>, Condvar) = (Mutex::new(None), Condvar::new());
+/// The simulated table has no plugin: a thread that keeps its rights does the same work.
+static KEEPER: Mutex<Option<mpsc::Sender<Ask>>> = Mutex::new(None);
+
+/// Asks for a file, and waits for the answer. One at a time.
+pub fn ask(ask: &Ask) -> Answer {
+    /// Without an answer once, the next one could be the one before
+    static LOST: Mutex<bool> = Mutex::new(false);
+    let mut lost = LOST.lock().unwrap();
+    if *lost {
+        return Err(Refusal::NOT_ALLOWED);
+    }
+    *ANSWER.0.lock().unwrap() = None;
+    if !send(|p| wire::write_ask(&mut p.to, ask)) {
+        match &*KEEPER.lock().unwrap() {
+            Some(k) if k.send(ask.clone()).is_ok() => {}
+            _ => return Err(Refusal::NOT_ALLOWED),
+        }
+    }
+    // A slow disk is waited for, but not for ever
+    let mut answer = ANSWER.1.wait_timeout_while(ANSWER.0.lock().unwrap(), Duration::from_secs(60), |a| a.is_none()).unwrap().0;
+    answer.take().unwrap_or_else(|| {
+        *lost = true;
+        Err(Refusal::NOT_ALLOWED)
+    })
+}
+pub fn answered(answer: Answer) {
+    *ANSWER.0.lock().unwrap() = Some(answer);
+    ANSWER.1.notify_all();
+}
+/// Before the lock of the system: this thread stays out of it, where it is for each thread (Linux).
+pub fn keep_files(mut keeper: Keeper) {
+    let (to, from) = mpsc::channel::<Ask>();
+    *KEEPER.lock().unwrap() = Some(to);
+    std::thread::spawn(move || from.iter().for_each(|ask| answered(keeper.answer(&ask))));
 }
 
 fn filled<const N: usize>(from: &[u8]) -> [u8; N] {

@@ -12,6 +12,7 @@ import time
 import traceback
 import types
 
+import files
 import pinproc
 import py2rt
 import vpxhost
@@ -701,6 +702,7 @@ def run(folder, name, plugin, cache, sys11, python3=None):
     state.__dict__.update(game=None, sys11=True if sys11 else None, reached=False, setup=False, wiring=find_wiring(folder, plugin))
     Screen.window = False
     missing.clear()
+    files.install()
     py2rt.forget()
     # A game may come with its own version of the framework; else, the HD one is for the games made with SkeletonGame
     homes = [folder] + ([os.path.dirname(folder)] if os.path.isfile(os.path.join(folder, '__init__.py')) else [])
@@ -748,4 +750,5 @@ def run(folder, name, plugin, cache, sys11, python3=None):
         py2rt.forget()
         import gc
         gc.collect()
+        files.finish()
     log('The game is over')

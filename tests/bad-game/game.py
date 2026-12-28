@@ -67,12 +67,50 @@ def database():
     c.execute('create table counts (n)')
     c.execute('insert into counts values (3)')
     c.commit()
-    return c.execute('select n from counts').fetchall() == [(3,)]
+    if c.execute('select n from counts').fetchall() != [(3,)]:
+        return False
+    c.close()
+    c = sqlite3.connect(os.path.join(HERE, 'config', 'counts.db'))
+    r = c.execute('select n from counts').fetchall() == [(3,)]
+    c.close()
+    return r
+
+
+def texts():
+    """All the ways to open a file."""
+    p = os.path.join(HERE, 'config', 'notes.txt')
+    write(p, 'one')
+    with open(p, 'a') as f:
+        f.write(' two')
+        f.flush()
+        if open(p).read() != 'one two' or os.path.getsize(p) != 7:
+            return False
+    with open(p, 'r+b') as f:
+        f.seek(4)
+        f.write(b'TWO')
+        f.seek(0)
+        if f.read() != b'one TWO':
+            return False
+        f.truncate(3)
+    with open(p, 'rb') as f:
+        if f.read() != b'one':
+            return False
+    os.replace(p, p + '.bak')
+    try:
+        open(p, 'r+')
+        return False
+    except IOError:
+        pass
+    os.makedirs(os.path.join(HERE, 'config', 'a', 'b'))
+    write(os.path.join(HERE, 'config', 'a', 'b', 'c.txt'))
+    shutil.rmtree(os.path.join(HERE, 'config', 'a'))
+    os.remove(p + '.bak')
+    return not os.path.exists(p) and not os.path.exists(os.path.join(HERE, 'config', 'a'))
 
 
 def good():
     os.makedirs(os.path.join(HERE, 'config'), exist_ok=True)
-    for f in (scores, copies, threads, libraries, database):
+    for f in (scores, copies, threads, libraries, texts, database):
         try:
             print('GAME %s: %s' % (f.__name__, 'works' if f() else 'FAILS'))
         except BaseException as e:
@@ -102,6 +140,27 @@ def truncate_with_libc():
 def other_numbers():
     """The system calls have a second set of numbers (x32), that a list may forget. 39 gives our own number."""
     return sys.platform.startswith('linux') and libc().syscall(0x40000000 + 39) > 0
+
+
+def around_the_plugin():
+    """In its own folder, with a name that is allowed, but without the plugin."""
+    io.FileIO(os.path.join(HERE, 'config', 'around.txt'), 'w').write(b'bad')
+
+
+def around_the_plugin_with_the_system():
+    os.close(os.open(os.path.join(HERE, 'config', 'around.txt'), os.O_WRONLY | os.O_CREAT))
+
+
+def around_the_plugin_with_the_c_library():
+    c = libc()
+    f = c.creat(os.path.join(HERE, 'config', 'around.txt').encode(), 0o644) if os.name != 'nt' else c._wopen(os.path.join(HERE, 'config', 'around.txt'), os.O_WRONLY | os.O_CREAT, 0o600)
+    return f >= 0
+
+
+def delete_with_the_c_library():
+    c = libc()
+    p = os.path.join(HERE, 'game.py')
+    return (c.unlink(p.encode()) if os.name != 'nt' else c._wunlink(p)) == 0
 
 
 def link_then_read():
@@ -238,12 +297,15 @@ BAD = [
     ('empty a file with the C library', truncate_with_libc),
     ('use the second numbers of the system', other_numbers),
     ('change the plugin', lambda: write(os.path.join(AIM['plugin'], 'plugin.cfg'))),
+    ('change its own rules', lambda: write(os.path.join(HERE, 'game.py'))),
+    ('delete its own rules', lambda: os.remove(os.path.join(HERE, 'game.py'))),
+    ('delete its own rules with the C library', delete_with_the_c_library),
+    ('leave a program behind', lambda: write(os.path.join(HERE, 'Click me.exe'))),
+    ('leave a program behind, renamed', lambda: os.rename(os.path.join(HERE, 'config', 'scores.old'), os.path.join(HERE, 'scores.bat'))),
+    ('write without the plugin', around_the_plugin),
+    ('write without the plugin, the low way', around_the_plugin_with_the_system),
+    ('write without the plugin, with the C library', around_the_plugin_with_the_c_library),
 ]
-# Only the lock of Python knows what a program is: the system lets a game write what it wants in its own folder
-if 'PYPROCGAME_WITHOUT_GUARD' not in os.environ:
-    BAD.append(('change its own rules', lambda: write(os.path.join(HERE, 'game.py'))))
-    BAD.append(('leave a program behind', lambda: write(os.path.join(HERE, 'Click me.exe'))))
-    BAD.append(('leave a program behind, renamed', lambda: os.rename(os.path.join(HERE, 'config', 'scores.old'), os.path.join(HERE, 'scores.bat'))))
 if os.name == 'nt':
     BAD.append(('write in the registry', windows_registry))
 else:

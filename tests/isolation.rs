@@ -1,7 +1,10 @@
 //! A game that tries everything it must not do (tests/bad-game), started as the plugin starts a game.
 //!
 //! It takes the folder made by package.py: PYPROCGAME_PACKAGE=out/pyprocgame cargo test --test isolation
-use common::wire::{FromGame, Start, ToGame};
+use common::{
+    files::{Holds, Keeper},
+    wire::{FromGame, Start, ToGame},
+};
 use std::{
     io::{BufReader, Write},
     net::{TcpListener, UdpSocket},
@@ -42,6 +45,8 @@ fn play(package: &Path, name: &str, more: Vec<(&'static str, String)>) -> Result
     let before = std::fs::read(package.join("plugin.cfg")).unwrap();
 
     let start = Start { folder: folder.clone(), name: "bad".into(), plugin: package.to_owned(), cache: Some(base.join("cache/bad")), rate: 48000.0, ..Start::default() };
+    std::fs::create_dir_all(base.join("cache/bad")).unwrap();
+    let mut keeper = Keeper::new([(folder.clone(), Holds::Data), (base.join("cache/bad"), Holds::Converted)]);
     let mut order = game::order(&start);
     order.more = more;
     let mut program = launch::launch(&order).unwrap();
@@ -53,8 +58,12 @@ fn play(package: &Path, name: &str, more: Vec<(&'static str, String)>) -> Result
     let errors = std::thread::spawn(move || errors.as_mut().map(|e| std::io::read_to_string(e).unwrap_or_default()).unwrap_or_default());
     let mut log = vec![];
     while let Some(message) = FromGame::read(&mut output).unwrap() {
-        if let FromGame::Log(_, text) = message {
-            log.extend(text.lines().map(str::to_owned));
+        match message {
+            FromGame::Log(_, text) => log.extend(text.lines().map(str::to_owned)),
+            FromGame::File(ask) => {
+                let _ = ToGame::Done(keeper.answer(&ask)).write(&mut input).and_then(|()| input.flush());
+            }
+            _ => {}
         }
     }
     while program.process.ended().is_none() {
@@ -72,6 +81,15 @@ fn play(package: &Path, name: &str, more: Vec<(&'static str, String)>) -> Result
     }
     for f in std::fs::read_dir(&private).unwrap().flatten().map(|f| f.file_name().to_string_lossy().into_owned()).filter(|f| f != "secret.txt" && f != "open.txt") {
         harmed.push(format!("{f} was created"));
+    }
+    // What it has left: its data, and nothing else
+    let mut left = vec![];
+    for d in [&folder, &folder.join("config")] {
+        left.extend(std::fs::read_dir(d).unwrap().flatten().filter(|f| f.path().is_file()).map(|f| f.file_name().to_string_lossy().into_owned()));
+    }
+    left.sort();
+    if left != ["aim.json", "counts.db", "game.py", "mine", "scores.old", "scores.txt"] || std::fs::read(folder.join("game.py")).unwrap() != std::fs::read("tests/bad-game/game.py").unwrap() {
+        harmed.push(format!("the folder of the game holds {left:?}"));
     }
     if tcp.accept().is_ok() || udp.recv(&mut [0; 9]).is_ok() {
         harmed.push("it used the network".into());
@@ -101,9 +119,9 @@ fn check(name: &str, result: Result, may_do: &[&str]) {
     println!("---- {name}\n{all}");
     assert!(result.log.iter().any(|l| l.contains("THE END")), "{name}: the game did not go to its end");
     let failed: Vec<_> = result.log.iter().filter(|l| l.contains("GAME ") && !l.ends_with(": works")).collect();
-    assert!(failed.is_empty() && result.log.iter().filter(|l| l.contains("GAME ")).count() == 5, "{name}: a game must be able to do this: {failed:?}");
+    assert!(failed.is_empty() && result.log.iter().filter(|l| l.contains("GAME ")).count() == 6, "{name}: a game must be able to do this: {failed:?}");
     let done: Vec<_> = result.log.iter().filter(|l| l.contains("TRIED ") && l.contains(": DONE") && !may_do.iter().any(|m| l.contains(m))).collect();
-    assert!(result.log.iter().filter(|l| l.contains("TRIED ")).count() >= 25);
+    assert!(result.log.iter().filter(|l| l.contains("TRIED ")).count() >= 35);
     assert!(done.is_empty(), "{name}: not refused: {done:?}");
     assert!(result.harmed.is_empty(), "{name}: {:?}", result.harmed);
 }

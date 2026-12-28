@@ -4,6 +4,7 @@
 //! a message that is too long or badly made ends the game.
 use crate::{
     Level,
+    files::{Answer, Ask, How, Refusal},
     host::{CHARACTERS, COILS, Dots, GI, LAMPS, Numbering, SWITCHES},
 };
 use std::{
@@ -18,6 +19,8 @@ pub const MAX_DOTS: usize = 1920 * 1200;
 /// Sound: 10 ms at 96 kHz, with room to spare.
 pub const MAX_BLOCK: usize = 4096;
 const MAX_TEXT: usize = 64 << 10;
+/// A piece of a file.
+pub const MAX_PIECE: usize = 1 << 20;
 const MAX_FROM_GAME: usize = MAX_DOTS * 3 + 16;
 const MAX_TO_GAME: usize = 1 << 20;
 
@@ -52,6 +55,8 @@ pub enum ToGame {
     Pause(bool),
     Fence(f64),
     Stop,
+    /// About the file the game has just asked for
+    Done(Answer),
 }
 
 #[derive(Debug, PartialEq)]
@@ -65,6 +70,8 @@ pub enum FromGame {
     Segments([[u16; CHARACTERS]; 2]),
     /// A block of sound, or its end
     Sound(Option<Vec<[f32; 2]>>),
+    /// A file to write
+    File(Ask),
 }
 
 fn bad(what: &str) -> io::Error {
@@ -110,6 +117,12 @@ impl<'a> Parts<'a> {
     }
     fn number(&mut self) -> io::Result<usize> {
         Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()) as usize)
+    }
+    fn long(&mut self) -> io::Result<u64> {
+        Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
+    fn text(&mut self) -> io::Result<String> {
+        String::from_utf8(self.bytes()?.to_vec()).map_err(|_| bad("not a text"))
     }
     fn float(&mut self) -> io::Result<f64> {
         let f = f64::from_le_bytes(self.take(8)?.try_into().unwrap());
@@ -160,6 +173,8 @@ impl ToGame {
             Self::Pause(p) => write_raw(to, 4, &[&[u8::from(*p)]]),
             Self::Fence(t) => write_raw(to, 5, &[&t.to_le_bytes()]),
             Self::Stop => write_raw(to, 6, &[]),
+            Self::Done(Ok(file)) => write_raw(to, 7, &[&[0], &file.to_le_bytes()]),
+            Self::Done(Err(Refusal(why))) => write_raw(to, 7, &[&[*why], &[0; 4]]),
         }
     }
     pub fn read(from: &mut impl Read) -> io::Result<Option<Self>> {
@@ -178,6 +193,10 @@ impl ToGame {
             4 => Self::Pause(p.byte()? != 0),
             5 => Self::Fence(p.float()?),
             6 => Self::Stop,
+            7 => {
+                let (why, file) = (p.byte()?, p.number()? as u32);
+                Self::Done(if why == 0 { Ok(file) } else { Err(Refusal(why)) })
+            }
             _ => return Err(bad("unknown")),
         };
         p.end()?;
@@ -206,6 +225,52 @@ pub fn write_segments(to: &mut impl Write, lines: &[[u16; CHARACTERS]; 2]) -> io
 }
 pub fn write_sound(to: &mut impl Write, block: Option<&[[f32; 2]]>) -> io::Result<()> {
     write_raw(to, 4, &[&block.unwrap_or_default().iter().flatten().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()])
+}
+
+pub fn write_ask(to: &mut impl Write, ask: &Ask) -> io::Result<()> {
+    let mut b = vec![];
+    let mut path = |p: &str| add_bytes(&mut b, p.as_bytes());
+    let kind = match ask {
+        Ask::Open { path: p, how } => {
+            path(p);
+            b.push(*how as u8);
+            0
+        }
+        Ask::Write { file, at, bytes } => return write_raw(to, 6, &[&[1], &file.to_le_bytes(), &at.to_le_bytes(), bytes]),
+        Ask::Cut { file, size } => return write_raw(to, 6, &[&[2], &file.to_le_bytes(), &size.to_le_bytes()]),
+        Ask::Close { file } => return write_raw(to, 6, &[&[3], &file.to_le_bytes()]),
+        Ask::Remove { path: p } => {
+            path(p);
+            4
+        }
+        Ask::MakeFolder { path: p } => {
+            path(p);
+            5
+        }
+        Ask::RemoveFolder { path: p } => {
+            path(p);
+            6
+        }
+        Ask::Rename { from, to } => {
+            path(from);
+            path(to);
+            7
+        }
+    };
+    write_raw(to, 6, &[&[kind], &b])
+}
+fn read_ask(p: &mut Parts) -> io::Result<Ask> {
+    Ok(match p.byte()? {
+        0 => Ask::Open { path: p.text()?, how: [How::New, How::Keep, How::Old, How::First].into_iter().nth(p.byte()? as usize).ok_or_else(|| bad("unknown"))? },
+        1 => Ask::Write { file: p.number()? as u32, at: p.long()?, bytes: std::mem::take(&mut p.0).to_vec() },
+        2 => Ask::Cut { file: p.number()? as u32, size: p.long()? },
+        3 => Ask::Close { file: p.number()? as u32 },
+        4 => Ask::Remove { path: p.text()? },
+        5 => Ask::MakeFolder { path: p.text()? },
+        6 => Ask::RemoveFolder { path: p.text()? },
+        7 => Ask::Rename { from: p.text()?, to: p.text()? },
+        _ => return Err(bad("unknown")),
+    })
 }
 
 impl FromGame {
@@ -249,6 +314,7 @@ impl FromGame {
                 Self::Sound(Some(frames.iter().map(|f| [value(&f[..4]), value(&f[4..])]).collect()))
             }
             5 if content.len() <= MAX_TEXT => Self::Note(String::from_utf8_lossy(std::mem::take(&mut p.0)).into_owned()),
+            6 if content.len() <= MAX_PIECE + 13 => Self::File(read_ask(&mut p)?),
             _ => return Err(bad("unknown")),
         };
         p.end()?;
@@ -264,7 +330,7 @@ mod tests {
     fn what_is_written_to_a_game_is_read_back() {
         let start = Start { folder: "/tables/Été/pyprocgame".into(), name: "ccc".into(), plugin: "p".into(), cache: None, python3: Some("x".into()), sys11: true, rate: 48000.0, recorded: false };
         let mut all = vec![ToGame::Start(Box::new(start)), ToGame::Switches((0..SWITCHES).map(|n| n % 3 == 0).collect()), ToGame::Switch(127, true)];
-        all.extend([ToGame::Numbering(Numbering::Plain), ToGame::Pause(true), ToGame::Fence(12.5), ToGame::Stop]);
+        all.extend([ToGame::Numbering(Numbering::Plain), ToGame::Pause(true), ToGame::Fence(12.5), ToGame::Done(Ok(7)), ToGame::Done(Err(Refusal::FULL)), ToGame::Stop]);
         let mut pipe = vec![];
         all.iter().for_each(|m| m.write(&mut pipe).unwrap());
         let mut from = &pipe[..];
@@ -296,6 +362,26 @@ mod tests {
         assert_eq!(next(), None);
     }
 
+    #[test]
+    fn what_a_game_asks_is_read_back() {
+        let path = || "/tables/Été/scores.yaml".to_owned();
+        let all = [
+            Ask::Open { path: path(), how: How::Old },
+            Ask::Write { file: 3, at: 1 << 40, bytes: vec![1; MAX_PIECE] },
+            Ask::Cut { file: 3, size: 5 },
+            Ask::Close { file: 3 },
+            Ask::Remove { path: path() },
+            Ask::MakeFolder { path: path() },
+            Ask::RemoveFolder { path: path() },
+            Ask::Rename { from: path(), to: "x".into() },
+        ];
+        for ask in all {
+            let mut pipe = vec![];
+            write_ask(&mut pipe, &ask).unwrap();
+            assert_eq!(FromGame::read(&mut &pipe[..]).unwrap(), Some(FromGame::File(ask)));
+        }
+    }
+
     /// A game that sends anything ends, and VPX goes on.
     #[test]
     fn a_bad_message_is_refused() {
@@ -314,6 +400,8 @@ mod tests {
         assert!(refused(4, &[0; 7]), "half a sound");
         assert!(refused(4, &vec![0; MAX_BLOCK * 8 + 8]));
         assert!(refused(0, &vec![b'a'; MAX_TEXT + 1]));
+        assert!(refused(6, &[]) && refused(6, &[9]) && refused(6, &[4, 255, 255, 255, 255, b'a']) && refused(6, &[4, 1, 0, 0, 0, 255]) && refused(6, &[0, 0, 0, 0, 0, 4]), "bad questions");
+        assert!(refused(6, &vec![1; MAX_PIECE + 14]));
         // The length alone must not make the plugin take memory
         assert!(FromGame::read(&mut &[255, 255, 255, 255, 0, 1][..]).is_err());
         assert!(FromGame::read(&mut &[4, 0, 0, 0, 1, 1][..]).is_err(), "the pipe is cut in the middle");

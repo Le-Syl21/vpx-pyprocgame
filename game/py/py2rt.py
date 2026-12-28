@@ -24,6 +24,8 @@ import sys
 import types
 import warnings
 
+import files
+
 VERSION = 1
 
 # ---- Text and bytes ---------------------------------------------------------------------------------------
@@ -1094,7 +1096,7 @@ MODULES = {
     'base64': borders('base64', 'b64encode', 'b64decode', 'standard_b64encode', 'standard_b64decode', encodestring='encodebytes', decodestring='decodebytes'),
     'zlib': borders('zlib', 'compress', 'decompress', 'crc32', 'adler32'),
     'logging': m_logging, 'bz2': m_bz2, 'glob': m_glob, 'shutil': m_shutil, 'PIL': m_pil, 'zipfile': lambda: extend(real('zipfile'), ZipFile=lambda f, *a, **k: real('zipfile').ZipFile(resolve(f), *a, **k)),
-    'sqlite3': lambda: extend(real('sqlite3'), connect=lambda f, *a, **k: real('sqlite3').connect(f if f == ':memory:' else resolve(f), *a, **k), Binary=to_bytes),
+    'sqlite3': lambda: extend(real('sqlite3'), connect=lambda f, *a, **k: files.connect(real('sqlite3'), f if f == ':memory:' else resolve(f), *a, **k), Binary=to_bytes),
     'Queue': lambda: extend(real('queue')), 'urlparse': lambda: extend(real('urllib.parse')), 'httplib': lambda: extend(real('http.client')), 'HTMLParser': lambda: extend(real('html.parser')),
     'BaseHTTPServer': lambda: extend(real('http.server')), 'SimpleHTTPServer': lambda: extend(real('http.server')), 'SocketServer': lambda: extend(real('socketserver')), 'cookielib': lambda: extend(real('http.cookiejar')),
     'copy_reg': lambda: extend(real('copyreg')), '__builtin__': lambda: new('__builtin__', **BUILTINS), 'exceptions': lambda: new('exceptions', **{n: v for n, v in vars(builtins).items() if isinstance(v, type) and issubclass(v, BaseException)}, StandardError=Exception),
@@ -1485,12 +1487,8 @@ def compile_source(source, path, kind=2):
         code = compile(tree, path, 'exec', dont_inherit=True)
     if f:
         try:
-            if not os.path.isdir(cache):  # From the box of Windows the folders above are not there: makedirs would make them
-                os.makedirs(cache)
-            part = '%s.%d' % (f, os.getpid())
-            with io.open(part, 'wb') as h:
+            with io.open(f, 'wb') as h:
                 h.write(marshal.dumps(code))
-            os.replace(part, f)
         except OSError:
             pass
     return code

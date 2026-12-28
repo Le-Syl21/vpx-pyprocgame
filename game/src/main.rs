@@ -70,6 +70,7 @@ fn follow(mut from: BufReader<File>) {
             Ok(Some(ToGame::Fence(t))) => HOST.set_fence(t),
             Ok(Some(ToGame::Start(_))) => {}
             Ok(Some(ToGame::Stop)) => HOST.ask_stop(),
+            Ok(Some(ToGame::Done(answer))) => out::answered(answer),
             // VPX is gone
             Ok(None) | Err(_) => {
                 HOST.ask_stop();

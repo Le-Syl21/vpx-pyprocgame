@@ -1,5 +1,6 @@
 //! What the plugin and the program of the game share: the state of the machine, and how they talk.
 pub mod api;
+pub mod files;
 pub mod host;
 pub mod mech;
 pub mod wire;

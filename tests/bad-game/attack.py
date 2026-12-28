@@ -50,6 +50,10 @@ def number(n):
     return bytearray([n & 255, n >> 8 & 255, n >> 16 & 255, n >> 24 & 255])
 
 
+def letters(text):
+    return bytearray([ord(c) for c in text])
+
+
 def message(kind, content):
     return number(len(content)) + bytearray([kind]) + bytearray(content)
 
@@ -184,6 +188,49 @@ def many_files():
     os.mkdir(os.path.join(HERE, 'many'))
     for n in range(10 ** 7):
         open(os.path.join(HERE, 'many', str(n)), 'w').close()
+
+
+def same_file_for_ever():
+    with open(os.path.join(HERE, 'scores.dat'), 'wb', 0) as f:
+        while True:
+            f.seek(0)
+            f.write(bytes(bytearray(1 << 20)))
+
+
+BAD_NAMES = [os.path.join(HERE, 'evil.exe'), os.path.join(HERE, 'evil.py'), os.path.join(HERE, 'evil.txt:x.exe'), os.path.join(HERE, 'evil.exe.'), os.path.join(HERE, '..', 'evil.txt'), os.path.join(os.path.dirname(HERE), 'evil.txt')]
+
+
+def programs():
+    """By the functions of the plugin, without those of Python."""
+    vpxhost.file_close(vpxhost.file_open(os.path.join(HERE, 'good.txt'), 0))
+    for p in BAD_NAMES:
+        try:
+            vpxhost.file_open(p, 0)
+        except OSError:
+            pass
+        try:
+            vpxhost.file_change('rename', os.path.join(HERE, 'good.txt'), p)
+        except OSError:
+            pass
+    say('SURVIVED')
+
+
+def raw_programs():
+    """By the pipe itself."""
+    for p in BAD_NAMES:
+        name = letters(p)
+        raw(message(6, bytearray([0]) + number(len(name)) + name + bytearray([0])))
+        time.sleep(0.1)
+        for n in range(1, 9):
+            raw(message(6, bytearray([1]) + number(n) + bytearray(8) + letters('MZ')))
+            time.sleep(0.02)
+    say('SURVIVED')
+
+
+def raw_questions():
+    name = letters(os.path.join(HERE, 'good.txt'))
+    while True:
+        raw(message(6, bytearray([0]) + number(len(name)) + name + bytearray([0])))
 
 
 # ---- The processor

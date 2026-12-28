@@ -2,7 +2,7 @@
 //!
 //! A game is a program that somebody else wrote: it could do anything its user can do. So it does not run in VPX but
 //! here, and this program gives up its rights before the game starts (cage.rs): it reads the folders of the game and of
-//! the plugin, writes in the folder of the game, and has neither the network nor other programs.
+//! the plugin, asks the plugin to write its files, and has neither the network nor other programs.
 pub mod audio;
 pub mod cage;
 pub mod files;

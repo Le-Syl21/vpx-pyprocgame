@@ -7,7 +7,10 @@ use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex, atomic::Ordering},
 };
-use common::wire::Start;
+use common::{
+    files::{Holds, Keeper},
+    wire::Start,
+};
 use game::{
     host::{Frames, HOST},
     python,
@@ -260,9 +263,18 @@ fn main() {
     let given = |name: &str| std::env::var_os(name).map(PathBuf::from);
     let start = Start { folder: folder.clone(), name: "test".into(), plugin, cache: given("CACHE"), python3: given("PYTHON3"), ..Start::default() };
     game::guard::allow(&start);
+    // What the plugin does for a game: its folders, and a thread that writes its files
+    let folders = [Some((start.folder.clone(), Holds::Data)), start.cache.clone().map(|p| (p, Holds::Converted)), start.python3.clone().map(|p| (p, Holds::Python))];
+    let folders: Vec<_> = folders.into_iter().flatten().collect();
+    folders.iter().for_each(|(p, _)| std::fs::create_dir_all(p).unwrap());
+    game::out::keep_files(Keeper::new(folders.clone()));
     // The same locks as with the plugin, but for the pictures: they go out of the folder of the game
     if a.len() < 6 {
-        println!("{}", game::cage::enter(&game::guard::Folders::of(&start)).text());
+        let mut all = game::guard::Folders::of(&start);
+        if cfg!(target_os = "macos") {
+            all.write = folders.into_iter().map(|(p, _)| p.canonicalize().unwrap()).collect();
+        }
+        println!("{}", game::cage::enter(&all).text());
     }
     let mut rng = Rng(0x9e37_79b9_7f4a_7c15 ^ a.get(4).map_or(1, |s| s.parse::<u64>().unwrap()).wrapping_mul(0x2545_f491_4f6c_dd1d));
     let shots: Vec<f64> = a.get(6).map_or(vec![], |s| s.split(',').map(|v| v.parse().unwrap()).collect());

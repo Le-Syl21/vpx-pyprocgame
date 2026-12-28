@@ -10,34 +10,16 @@ pub struct Order {
     pub program: PathBuf,
     /// Folder of the game: the program starts there
     pub folder: PathBuf,
-    /// What it reads, and what it changes too
+    /// What else it reads. It changes nothing: the plugin writes its files (common/src/files.rs)
     pub read: Vec<PathBuf>,
-    pub write: Vec<PathBuf>,
-    pub limits: Limits,
+    /// What it may take of the memory, in bytes
+    pub memory: u64,
     /// Variables more (tests)
     pub more: Vec<(&'static str, String)>,
 }
 
-/// What a game may take of the computer, in bytes. Measured on eleven games: 138 MB at most, 40 for most of them, and
-/// 9 MB written.
-#[derive(Clone, Copy)]
-pub struct Limits {
-    pub memory: u64,
-    /// Written on the disk in one game
-    pub disk: u64,
-}
-impl Default for Limits {
-    fn default() -> Self {
-        Self { memory: 256 << 20, disk: 256 << 20 }
-    }
-}
-
-/// What a program has taken so far.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Taken {
-    pub memory: u64,
-    pub disk: u64,
-}
+/// The memory of a game. Measured on eleven of them: 138 MB at most, 40 for most.
+pub const MEMORY: u64 = 256 << 20;
 
 /// A program that runs.
 pub struct Program {
@@ -53,15 +35,13 @@ pub use system::Process;
 fn variables(order: &Order) -> Vec<(OsString, OsString)> {
     const KEPT: &[&str] = &["HOME", "LANG", "PYPROCGAME_TRACE", "PYPROCGAME_SEED", "USERPROFILE", "LOCALAPPDATA", "TEMP", "TMP", "SystemRoot", "SystemDrive", "WINDIR"];
     let kept = KEPT.iter().filter_map(|k| Some((OsString::from(k), std::env::var_os(k)?)));
-    let limits = [("PYPROCGAME_MEMORY", order.limits.memory), ("PYPROCGAME_DISK", order.limits.disk)].map(|(k, v)| (k.into(), v.to_string().into()));
-    kept.chain(limits).chain(order.more.iter().map(|(k, v)| (k.into(), v.into()))).collect()
+    kept.chain([("PYPROCGAME_MEMORY".into(), order.memory.to_string().into())]).chain(order.more.iter().map(|(k, v)| (k.into(), v.into()))).collect()
 }
 
 pub fn launch(order: &Order) -> io::Result<Program> {
     if !order.program.is_file() {
         return Err(io::Error::new(io::ErrorKind::NotFound, format!("{} is missing: unpack the whole plugin again", order.program.display())));
     }
-    order.write.iter().try_for_each(std::fs::create_dir_all)?;
     system::launch(order, variables(order))
 }
 
@@ -87,7 +67,7 @@ pub fn survive_closed_pipes() {}
 
 #[cfg(unix)]
 mod system {
-    use super::{Order, Program, Taken};
+    use super::{Order, Program};
     use std::{
         ffi::OsString,
         io,
@@ -105,28 +85,25 @@ mod system {
         pub fn ended(&mut self) -> Option<Option<i32>> {
             self.0.try_wait().map_or(Some(None), |s| s.map(|s| s.code()))
         }
-        /// `piped`: what the program wrote in its pipe, that some systems count with the files.
-        pub fn taken(&self, _piped: u64) -> Taken {
-            taken(self.0.id())
+        /// What it takes of the memory, in bytes.
+        pub fn memory(&self) -> u64 {
+            memory(self.0.id()).unwrap_or(0)
         }
     }
 
     #[cfg(target_os = "linux")]
-    fn taken(id: u32) -> Taken {
-        let number = |file: &str, line: &str, unit: u64| {
-            let text = std::fs::read_to_string(format!("/proc/{id}/{file}")).ok()?;
-            Some(text.lines().find_map(|l| l.strip_prefix(line))?.split_whitespace().next()?.parse::<u64>().ok()? * unit)
-        };
-        Taken { memory: number("status", "VmRSS:", 1024).unwrap_or(0), disk: number("io", "write_bytes:", 1).unwrap_or(0) }
+    fn memory(id: u32) -> Option<u64> {
+        let text = std::fs::read_to_string(format!("/proc/{id}/status")).ok()?;
+        Some(text.lines().find_map(|l| l.strip_prefix("VmRSS:"))?.split_whitespace().next()?.parse::<u64>().ok()? * 1024)
     }
     #[cfg(target_os = "macos")]
-    fn taken(id: u32) -> Taken {
+    fn memory(id: u32) -> Option<u64> {
         /// rusage_info_v2 (sys/resource.h)
         #[repr(C)]
         #[derive(Default)]
         struct Usage {
             uuid: [u8; 16],
-            /// ... the sixth is the footprint in memory, the sixteenth what was written on the disk
+            /// ... this one is the footprint in memory
             values: [u64; 18],
         }
         unsafe extern "C" {
@@ -134,10 +111,7 @@ mod system {
         }
         let mut u = Usage::default();
         // SAFETY: room for the version 2 of this structure
-        if unsafe { proc_pid_rusage(id as i32, 2, &mut u) } != 0 {
-            return Taken::default();
-        }
-        Taken { memory: u.values[7], disk: u.values[17] }
+        (unsafe { proc_pid_rusage(id as i32, 2, &mut u) } == 0).then_some(u.values[7])
     }
 
     pub fn launch(order: &Order, variables: Vec<(OsString, OsString)>) -> io::Result<Program> {

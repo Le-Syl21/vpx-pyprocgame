@@ -12,19 +12,18 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         LazyLock, Mutex, OnceLock,
-        atomic::{AtomicBool, AtomicU32, Ordering},
+        atomic::{AtomicBool, Ordering},
     },
 };
 
-/// The folders a game may use.
+/// The folders a game may read. It writes nowhere: the plugin does it (common/src/files.rs).
 #[derive(Debug, Default, PartialEq)]
 pub struct Folders {
     pub read: Vec<PathBuf>,
-    pub write: Vec<PathBuf>,
     /// Native modules are only loaded from there
     pub plugin: PathBuf,
-    /// Folders to write where the plugin keeps the Python of the game, once converted
-    pub python: Vec<PathBuf>,
+    /// Only for the simulated table on macOS, that writes by itself and locks all its threads together
+    pub write: Vec<PathBuf>,
 }
 
 /// Where the fonts of the computer are: the HD games look for theirs by name.
@@ -54,29 +53,17 @@ fn real(path: &Path) -> PathBuf {
 
 impl Folders {
     pub fn of(start: &Start) -> Self {
-        let write: Vec<PathBuf> = [Some(&start.folder), start.cache.as_ref(), start.python3.as_ref()].into_iter().flatten().map(|p| real(p)).collect();
-        let mut read = write.clone();
-        read.push(real(&start.plugin));
+        let mut read: Vec<PathBuf> = [Some(&start.folder), Some(&start.plugin), start.cache.as_ref(), start.python3.as_ref()].into_iter().flatten().map(|p| real(p)).collect();
         // A game that is a Python package is imported from the folder above
         if start.folder.join("__init__.py").is_file() {
             read.extend(start.folder.parent().map(real));
         }
         read.extend(fonts().iter().filter(|p| p.is_dir()).map(|p| real(p)));
-        Self { read, write, plugin: real(&start.plugin), python: [&start.cache, &start.python3].into_iter().flatten().map(|p| real(p)).collect() }
+        Self { read, plugin: real(&start.plugin), write: vec![] }
     }
     pub fn may_read(&self, path: &Path) -> bool {
         let path = real(path);
         self.read.iter().any(|f| path.starts_with(f))
-    }
-    pub fn may_write(&self, path: &Path) -> bool {
-        let path = real(path);
-        self.write.iter().any(|f| path.starts_with(f))
-    }
-    /// What a file of the game may be.
-    fn may_make(&self, path: &Path) -> bool {
-        // The converted modules: `name.py`, or a number followed by the one of this program
-        let is_python = || path.extension().is_some_and(|e| e == "py" || e.to_string_lossy().bytes().all(|b| b.is_ascii_digit()));
-        is_data(path) || (is_python() && self.python.iter().any(|f| real(path).starts_with(f)))
     }
 }
 
@@ -134,24 +121,8 @@ const NEVER: &[(&str, &str)] = &[
     ("sqlite3.enable_load_extension", "load a native module"),
     ("sqlite3.load_extension", "load a native module"),
 ];
-/// Events that carry the paths of files that change: how many.
-const CHANGES: &[(&str, usize)] = &[("os.remove", 1), ("os.mkdir", 1), ("os.rmdir", 1), ("os.rename", 2), ("os.link", 2), ("os.symlink", 2), ("os.truncate", 1), ("os.chmod", 1), ("os.utime", 1), ("os.chflags", 1)];
-
-/// What a game writes: its settings, its scores, its counts, its log. Seen in eleven games: a few kilobytes of YAML with
-/// their copies, two small databases, texts. Anything else is refused, even in its own folder: nobody will ever find
-/// there a program, a script or a page that a game has left to be clicked.
-const DATA: &[&str] = &["yaml", "yml", "json", "cfg", "ini", "conf", "xml", "csv", "txt", "log", "db", "sqlite", "sqlite3", "dat", "bin", "nv", "nvram", "pickle", "pkl", "bak", "old", "new", "tmp", "dmd"];
-fn is_data(path: &Path) -> bool {
-    let Some(name) = path.file_name().map(|n| n.to_string_lossy().to_lowercase()) else { return false };
-    // Windows forgets the points and the spaces at the end of a name, and hides in a file what follows a `:`
-    if name.ends_with(['.', ' ']) || name.contains(':') {
-        return false;
-    }
-    name.rsplit_once('.').is_none_or(|(_, end)| DATA.contains(&end))
-}
-
-/// New files in one game. The largest ones keep a few hundred pictures.
-const MAX_FILES: u32 = 20_000;
+/// The functions of Python that change files are ours (py/files.py): these are the ones of the system.
+const CHANGES: &[&str] = &["os.remove", "os.mkdir", "os.rmdir", "os.rename", "os.link", "os.symlink", "os.truncate", "os.chmod", "os.utime", "os.chflags"];
 
 /// A path given to Python: text, bytes or an object that has a path. None for the number of an open file.
 fn path(arg: &Bound<'_, PyAny>) -> Option<PathBuf> {
@@ -174,12 +145,7 @@ fn judge(folders: &Folders, event: &str, args: &Bound<'_, PyTuple>) -> Option<(&
             let flags = arg(2).and_then(|f| f.extract::<i64>().ok()).unwrap_or(0);
             const WRITE: i64 = if cfg!(target_os = "macos") { 0x1 | 0x2 | 0x8 | 0x200 | 0x400 } else if cfg!(windows) { 0x1 | 0x2 | 0x8 | 0x100 | 0x200 } else { 0o1 | 0o2 | 0o100 | 0o1000 | 0o2000 };
             if flags & WRITE != 0 || mode.contains(['w', 'a', 'x', '+']) {
-                // A disk has a limited number of files too, even empty
-                static MADE: AtomicU32 = AtomicU32::new(0);
-                if !path.exists() && MADE.fetch_add(1, Ordering::Relaxed) >= MAX_FILES {
-                    return Some(("make so many", "files".into()));
-                }
-                return (!folders.may_write(&path) || !folders.may_make(&path)).then(|| ("write", path.display().to_string()));
+                return Some(("write without the plugin", path.display().to_string()));
             }
             // What does not exist gives the error the game expects
             (path.exists() && !folders.may_read(&path)).then(|| ("read", path.display().to_string()))
@@ -187,8 +153,7 @@ fn judge(folders: &Folders, event: &str, args: &Bound<'_, PyTuple>) -> Option<(&
         // It opens its files itself, without the functions of Python
         "sqlite3.connect" => {
             let name = shown(0);
-            let path = path(&arg(0)?)?;
-            (name != ":memory:" && !(folders.may_write(&path) && is_data(&path))).then_some(("write", name))
+            (name != ":memory:").then_some(("write without the plugin", name))
         }
         "os.listdir" | "os.scandir" | "os.chdir" => {
             let path = path(&arg(0)?)?;
@@ -202,9 +167,8 @@ fn judge(folders: &Folders, event: &str, args: &Bound<'_, PyTuple>) -> Option<(&
             }
         }
         _ => {
-            if let Some((_, n)) = CHANGES.iter().find(|(e, _)| *e == event) {
-                let mut paths = (0..*n).filter_map(|i| path(&arg(i)?));
-                return paths.find(|p| !folders.may_write(p) || (*n == 2 && !folders.may_make(p))).map(|p| ("change", p.display().to_string()));
+            if CHANGES.contains(&event) {
+                return Some(("change without the plugin", shown(0)));
             }
             // A socket that is only a number is made by `import asyncio`...: none can be created anyway
             NEVER.iter().find(|(e, _)| event.starts_with(e)).map(|(_, what)| (*what, shown(0)))
@@ -218,7 +182,7 @@ unsafe extern "C" fn hook(event: *const c_char, args: *mut ffi::PyObject, _: *mu
     let Some(folders) = FOLDERS.get().filter(|_| WATCHING.load(Ordering::Acquire)) else { return 0 };
     // SAFETY: a string of Python
     let Ok(event) = unsafe { CStr::from_ptr(event) }.to_str() else { return 0 };
-    let known = matches!(event, "open" | "import" | "os.listdir" | "os.scandir" | "os.chdir" | "sqlite3.connect") || CHANGES.iter().any(|(e, _)| *e == event) || NEVER.iter().any(|(e, _)| event.starts_with(e));
+    let known = matches!(event, "open" | "import" | "os.listdir" | "os.scandir" | "os.chdir" | "sqlite3.connect") || CHANGES.contains(&event) || NEVER.iter().any(|(e, _)| event.starts_with(e));
     if !known {
         return 0;
     }
@@ -259,16 +223,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_game_writes_data_only() {
-        for p in ["config/game_data.yaml", "game_data.yaml.bak", "var/audits_store.db", "SCORES.TXT", "highscores", "switch-record-1.txt"] {
-            assert!(is_data(Path::new(p)), "{p}");
-        }
-        for p in ["a.exe", "b.DLL", "c.vbs", "d.exe.", "e.bat ", "f.txt:hidden", "g.txt.lnk", "h.html", "game.py", "i.sh", ".desktop"] {
-            assert!(!is_data(Path::new(p)), "{p}");
-        }
-    }
-
-    #[test]
     fn a_game_has_its_own_folder_only() {
         let base = real(&std::env::temp_dir()).join(format!("guard-{}", std::process::id()));
         let (game, plugin, other) = (base.join("table/pyprocgame"), base.join("plugin"), base.join("private"));
@@ -276,20 +230,20 @@ mod tests {
             std::fs::create_dir_all(d).unwrap();
         }
         let f = Folders::of(&Start { folder: game.clone(), plugin: plugin.clone(), ..Start::default() });
-        assert!(f.may_write(&game.join("new/scores.yaml")) && f.may_read(&game.join("a.wav")));
-        assert!(f.may_read(&plugin.join("python/x.py")) && !f.may_write(&plugin.join("python/x.py")));
-        assert!(!f.may_read(&other.join("key")) && !f.may_write(&other.join("key")));
-        assert!(!f.may_write(&game.join("../../private/key")), "a path that goes up");
-        assert!(!f.may_write(&base.join("table/pyprocgame-2/x")), "a name that begins the same way");
+        assert!(f.may_read(&game.join("a.wav")) && f.may_read(&plugin.join("python/x.py")));
+        assert!(!f.may_read(&other.join("key")));
+        assert!(!f.may_read(&game.join("../../private/key")), "a path that goes up");
+        assert!(!f.may_read(&base.join("table/pyprocgame-2/x")), "a name that begins the same way");
         assert!(!f.may_read(&base.join("table/My table.vpx")));
+        assert!(f.write.is_empty());
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(&other, game.join("link")).unwrap();
-            assert!(!f.may_write(&game.join("link/key")), "a link to another folder");
+            assert!(!f.may_read(&game.join("link/key")), "a link to another folder");
         }
         std::fs::write(game.join("__init__.py"), "").unwrap();
         let f = Folders::of(&Start { folder: game, plugin, ..Start::default() });
-        assert!(f.may_read(&base.join("table/x")) && !f.may_write(&base.join("table/x")), "a game that is a package");
+        assert!(f.may_read(&base.join("table/x")), "a game that is a package");
         std::fs::remove_dir_all(base).unwrap();
     }
 }
