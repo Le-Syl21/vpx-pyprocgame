@@ -62,7 +62,7 @@ def resolve(p):
     if os.path.lexists(q):
         return q
     foreign = re.match(r'[A-Za-z]:', p)
-    if foreign or os.path.isabs(p):
+    if foreign or p[0] in '/\\':  # Python does not call /Users/x absolute on Windows
         # A folder of the computer of the author: C:\\P-ROC\\shared\\dmd\\x.dmd is the shared/dmd/x.dmd we have
         parts = [c for c in p.replace('\\', '/').split('/') if c and c != '.']
         for end in (len(parts), len(parts) - 1):  # The file, or the folder of a file to create
@@ -770,7 +770,7 @@ def m_glob():
     g = real('glob')
 
     def find(pattern):
-        if os.path.isabs(pattern) or not cwd:
+        if os.path.isabs(pattern) or pattern[:1] in ('/', '\\') or not cwd:
             return g.glob(resolve(pattern))
         pattern = pattern.replace('\\', '/') if os.sep == '/' else pattern
         prefix = './' if pattern.startswith('./') else ''
