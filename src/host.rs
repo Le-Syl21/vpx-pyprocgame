@@ -45,6 +45,22 @@ struct Clock {
     /// Since when it runs, if it runs
     from: Option<Instant>,
     before: Duration,
+    /// Time of the table, when the script gives it: the game then follows the table, even if VPX is slow or records a video
+    fence: Option<Fence>,
+}
+struct Fence {
+    /// What to add to the time of the table to get the time of the game
+    offset: f64,
+    /// Time of the game
+    now: f64,
+    at: Instant,
+}
+impl Clock {
+    const NEW: Self = Self { from: None, before: Duration::ZERO, fence: None };
+
+    fn real(&self) -> f64 {
+        (self.before + self.from.map_or(Duration::ZERO, |f| f.elapsed())).as_secs_f64()
+    }
 }
 
 pub struct Host {
@@ -76,7 +92,7 @@ pub static HOST: LazyLock<Host> = LazyLock::new(|| Host {
     lamps: [const { AtomicU8::new(0) }; LAMPS],
     gi: [const { AtomicU8::new(0) }; GI],
     stop: AtomicBool::new(false),
-    clock: Mutex::new(Clock { from: None, before: Duration::ZERO }),
+    clock: Mutex::new(Clock::NEW),
     mixer: Mutex::default(),
     mechs: Mutex::default(),
     display: Display { current: AtomicPtr::new(std::ptr::null_mut()), kinds: Mutex::new(vec![]) },
@@ -96,7 +112,7 @@ impl Host {
         }
         self.segments.iter().for_each(|l| l.set(&[0; CHARACTERS]));
         self.stop.store(false, Ordering::Release);
-        *self.clock.lock().unwrap() = Clock { from: Some(Instant::now()), before: Duration::ZERO };
+        *self.clock.lock().unwrap() = Clock { from: Some(Instant::now()), ..Clock::NEW };
     }
 
     pub fn switch(&self, n: usize) -> bool {
@@ -191,7 +207,20 @@ impl Host {
             return f64::from(self.virtual_us.fetch_add(10, Ordering::Relaxed)) / 1e6;
         }
         let c = self.clock.lock().unwrap();
-        (c.before + c.from.map_or(Duration::ZERO, |f| f.elapsed())).as_secs_f64()
+        match &c.fence {
+            // The table no longer runs, but a game that waits before it ends must see the time pass
+            Some(f) if self.stop.load(Ordering::Acquire) => f.now + f.at.elapsed().as_secs_f64(),
+            Some(f) => f.now,
+            None => c.real(),
+        }
+    }
+    /// The time of the table, in seconds; 0 to come back to the time of the computer.
+    pub fn set_fence(&self, table: f64) {
+        let mut c = self.clock.lock().unwrap();
+        c.fence = (table > 0.0).then(|| {
+            let offset = c.fence.as_ref().map_or_else(|| c.real() - table, |f| f.offset);
+            Fence { offset, now: (table + offset).max(c.fence.as_ref().map_or(0.0, |f| f.now)), at: Instant::now() }
+        });
     }
     pub fn ask_stop(&self) {
         self.stop.store(true, Ordering::Release);
@@ -389,6 +418,15 @@ mod tests {
         h.set_switch(20, true);
         assert!(h.numbering() == Numbering::Plain);
         h.clear_switches();
+        h.reset();
+        h.set_fence(100.0);
+        let start = h.time();
+        assert!(start < 1.0);
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(h.time() == start);
+        h.set_fence(100.5);
+        assert!((h.time() - start - 0.5).abs() < 1e-9);
+        h.set_fence(0.0);
         h.pause(true);
         let t = h.time();
         std::thread::sleep(Duration::from_millis(20));

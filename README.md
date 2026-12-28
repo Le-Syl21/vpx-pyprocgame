@@ -6,7 +6,9 @@ Since 2009, owners of real pinball machines have been replacing their electronic
 
 This plugin plays them in Visual Pinball X 10.9, **in the tables you already have, without changing their script**, on Windows, Linux and macOS.
 
-![The example table](docs/snake-byte.webp)
+[![Cactus Canyon Continued in Visual Pinball](docs/cactus-canyon.webp)](docs/films/cactus-canyon-continued.mp4)
+
+*Cactus Canyon Continued, played by the plugin. Click for the film with the sound.*
 
 ## Why
 
@@ -49,30 +51,42 @@ If a folder holds several tables, use `pyprocgame/<name of the table file>/` for
 
 ## The games
 
-The games are not included: they belong to their authors, who publish them freely. Download them from the links.
+| | |
+|---|---|
+| [![Whirlwind V2](docs/whirlwind.webp)](docs/films/whirlwind-v2.mp4) | [![Judge Dredd: Deadworld Mod 2](docs/judge-dredd.webp)](docs/films/judge-dredd-deadworld.mp4) |
+| [Whirlwind V2](docs/films/whirlwind-v2.mp4) | [Judge Dredd: Deadworld Mod 2](docs/films/judge-dredd-deadworld.mp4) |
+| [![Earthshaker Aftershock](docs/earthshaker.webp)](docs/films/earthshaker-aftershock.mp4) | [![F-14 2.0](docs/f-14.webp)](docs/films/f-14-tomcat-2.mp4) |
+| [Earthshaker Aftershock](docs/films/earthshaker-aftershock.mp4) | [F-14 2.0](docs/films/f-14-tomcat-2.mp4) |
+
+Films with the sound, played by a small program (it does not play well): [Cactus Canyon Continued](docs/films/cactus-canyon-continued.mp4), [T2](docs/films/terminator-2.mp4), [Grand Lizard](docs/films/grand-lizard.mp4), [Snake Byte](docs/films/snake-byte.mp4).
+
+The games are not included: they belong to their authors, who publish them freely. Download them from the links. The tables are the usual ones, from the usual sites.
 
 | Game | By | Table | State |
 |---|---|---|---|
-| [Cactus Canyon Continued](https://github.com/CarnyPriest/CCCforVP) | Eric Priepke, Visual Pinball version by CarnyPriest | Cactus Canyon (Bally 1998) | plays fully |
-| [Judge Dredd: Deadworld Mod 2](https://github.com/clempo2/JD2-pyprocgame) | clempo2, on the game of Gerry Stellenberg | Judge Dredd (Bally 1993) | plays fully |
-| [the same with SkeletonGame](https://github.com/clempo2/JD2-SkeletonGame) | clempo2 | Judge Dredd (Bally 1993) | plays fully |
-| [Judge Dredd](https://github.com/preble/JD-pyprocgame) | Gerry Stellenberg, Adam Preble | Judge Dredd (Bally 1993) | plays fully |
+| [Cactus Canyon Continued](https://github.com/CarnyPriest/CCCforVP) | Eric Priepke, Visual Pinball version by CarnyPriest | Cactus Canyon (Bally 1998) | plays, nothing missing |
+| [Judge Dredd: Deadworld Mod 2](https://github.com/clempo2/JD2-pyprocgame) | clempo2, on the game of Gerry Stellenberg | Judge Dredd (Bally 1993) | plays, nothing missing |
+| [the same with SkeletonGame](https://github.com/clempo2/JD2-SkeletonGame) | clempo2 | Judge Dredd (Bally 1993) | plays, nothing missing |
+| [Judge Dredd](https://github.com/preble/JD-pyprocgame) | Gerry Stellenberg, Adam Preble | Judge Dredd (Bally 1993) | plays, nothing missing |
 | [F-14 2.0](https://github.com/Snux/F14-P-ROC) | Mark Sunnucks | F-14 Tomcat (Williams 1987) | plays, missing files (sounds) |
 | [Whirlwind V2](https://github.com/mypinballs/whirlwind) | Jim Askey (myPinballs) | Whirlwind (Williams 1990) | plays, missing files (sounds) |
 | [Earthshaker Aftershock](https://github.com/scottdanesi/earthshaker-aftershock) | Scott Danesi | Earthshaker (Williams 1989) | plays, missing files (sounds) |
 | [Grand Lizard](https://github.com/kneissl/GrandLizard) | kneissl | Grand Lizard (Williams 1986) | plays |
 | [Creature](https://github.com/preble/creature) | Adam Preble | Creature from the Black Lagoon (Bally 1992) | plays; a first draft, with few rules |
 | [T2 (SkeletonGame example)](https://github.com/mjocean/T2Game) | Michael Ocean | Terminator 2 (Williams 1991) | plays; an example, missing files |
+| [SkeletonProc](https://github.com/horseyhorsey/SkeletonGameVisualPinball10) | horseyhorsey | its own, supplied with it | plays; an example |
 
-Not playable for now: Iron Man HD, Pin-Bot, The Addams Family, F-14 Second Sortie and the two Indiana Jones: their published version is incomplete (whole modules or a private version of the library are missing). If you are the author of one of them, [write to us](https://github.com/Le-Syl21/vpx-pyprocgame/issues): the rest is ready.
+Not playable for now: Iron Man HD, Pin-Bot, The Addams Family, F-14 Second Sortie and the two Indiana Jones. Their published version is incomplete (whole modules or a private version of the library are missing). If you are the author of one of them, [write to us](https://github.com/Le-Syl21/vpx-pyprocgame/issues): the rest is ready.
 
-"Missing files" means that the author did not publish some sounds, pictures or fonts, most often because he had no right to. The plugin replaces them (silence, a black picture, the closest font) and the game goes on. The log of Visual Pinball gives their names.
+"Missing files" means that the author did not publish some sounds, pictures or fonts, most often because they did not have the rights. The plugin replaces them (silence, a black picture, the closest font) and the game goes on. The log of Visual Pinball gives their names.
 
 ## Write or change a game
 
 You can write your rules **directly in Python 3**. The plugin looks at each file and recognises its version by itself: a Python 2 game can be modified with Python 3 files, one by one.
 
-**The example.** [`examples/snake-byte`](examples/snake-byte) is a small table with a complete game in 250 lines of commented Python 3: attract mode, three balls, ball saver, letters to spell, jackpot, bonus, up to four players. Copy it and start from there.
+**The example.** [`examples/snake-byte`](examples/snake-byte) is a small table with a complete game in less than 300 lines of commented Python 3: attract mode, three balls, ball saver, letters to spell, jackpot, bonus, up to four players. Copy it and start from there.
+
+<img src="docs/snake-byte.webp" width="270" alt="Snake Byte, the example table">
 
 **The existing games, in Python 3.** Every game that you play is also left as readable Python 3, comments included, in the preferences folder of Visual Pinball (the one that holds `plugins`):
 
@@ -106,6 +120,8 @@ path/to/python package.py out
 ```
 
 `tests/vpx.py` plays the example table in the real Visual Pinball, with a program that presses the keys.
+
+Before each release, this test runs on Windows, Linux (x64 and ARM) and macOS (Apple Silicon and Intel). The games of the list were played in their tables on macOS.
 
 ## Licences
 

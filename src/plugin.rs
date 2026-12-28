@@ -274,8 +274,21 @@ fn mix_sound() {
     /// VPX takes the blocks once per frame: this is what it needs not to run dry
     const AHEAD: f64 = 0.05;
     let rate = HOST.mixer.lock().unwrap().rate();
-    // Tests: keeps what is sent to VPX (32 bit floats, stereo)
-    let mut record = std::env::var_os("PYPROCGAME_RECORD").and_then(|f| std::fs::File::create(f).ok());
+    if let Some(mut file) = std::env::var_os("PYPROCGAME_RECORD").and_then(|f| std::fs::File::create(f).ok()) {
+        // For the videos made by VPX, that have no sound: written at the pace of the game (32 bit floats, stereo), nothing is heard
+        let mut written = 0.0;
+        while MIXING.load(Ordering::Acquire) {
+            while written < HOST.time() {
+                let mut block = vec![[0.0; 2]; (rate * BLOCK) as usize];
+                HOST.mixer.lock().unwrap().mix(&mut block);
+                let bytes: Vec<u8> = block.iter().flatten().flat_map(|v| v.to_ne_bytes()).collect();
+                let _ = std::io::Write::write_all(&mut file, &bytes);
+                written += BLOCK;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        return;
+    }
     let (mut start, mut sent, mut silent) = (Instant::now(), 0.0, 1.0);
     while MIXING.load(Ordering::Acquire) {
         if silent >= 1.0 {
@@ -291,10 +304,6 @@ fn mix_sound() {
             let heard = !HOST.paused() && HOST.mixer.lock().unwrap().mix(&mut block);
             silent = if heard { 0.0 } else { silent + BLOCK };
             sent += BLOCK;
-            if let Some(f) = &mut record {
-                let bytes: Vec<u8> = block.iter().flatten().flat_map(|v| v.to_ne_bytes()).collect();
-                let _ = std::io::Write::write_all(f, &bytes);
-            }
             send_sound(rate, Some(block));
         }
         std::thread::sleep(Duration::from_millis(4));
@@ -816,6 +825,11 @@ fn controller_members() -> Vec<MemberDef> {
         (c"ChangedLEDs", PAIRS, &[c"int", c"int"], changed_segments),
         (c"ChangedLEDs", PAIRS, &[c"int", c"int", c"int"], changed_segments),
         (c"ChangedLEDs", PAIRS, &[c"int", c"int", c"int", c"int"], changed_segments),
+        (c"TimeFence", c"void", &[c"double"], |a| {
+            // SAFETY: declared "double"
+            HOST.set_fence(unsafe { a[0].vDouble });
+            Value::None
+        }),
         (c"NewSoundCommands", PAIRS, &[], |_| Value::Pairs(vec![])),
         (c"Mech", c"void", &[c"int", c"int32"], |a| {
             HOST.mechs.lock().unwrap().set(int(&a[0]), int(&a[1]));

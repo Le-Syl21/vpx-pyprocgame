@@ -58,6 +58,7 @@ jobs:
           name: ${{ matrix.name }}
           path: out
           if-no-files-found: error
+          include-hidden-files: true  # Pillow keeps its libraries in .dylibs on macOS
 
   play:
     needs: build
@@ -135,4 +136,4 @@ jobs:
           (cd examples && zip -qr "$OLDPWD/files/snake-byte-$V.zip" snake-byte)
           (cd files && sha256sum * > SHA256SUMS)
           sed -n "/^## $V/,/^## /p" CHANGELOG.md | sed '1d;/^## /d' > notes.md; test -s notes.md
-          gh release create "$GITHUB_REF_NAME" files/* --title "vpx-pyprocgame $V" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" files/* --draft --title "vpx-pyprocgame $V" --notes-file notes.md
