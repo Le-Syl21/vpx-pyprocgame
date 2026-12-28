@@ -86,10 +86,6 @@ fn play(package: &Path, base: &Path, attack: &str, end: &End) -> Result<String, 
     let start = Start { folder: folder.clone(), name: attack.into(), plugin: package.to_owned(), cache: Some(base.join("cache").join(attack)), rate: 48000.0, ..Start::default() };
     let mut order = game::order(&start);
     order.limits = LIMITS;
-    // The way to the plugin is well hidden on Windows, and the lock of Python refuses to look for it
-    if cfg!(windows) && (attack.contains("raw") || attack == "sound_flood") {
-        order.more = vec![("PYPROCGAME_WITHOUT_GUARD", "1".into())];
-    }
     let journal = base.join("logs").join(format!("{attack}.log"));
     let pace = Pace { size: 2 << 20, waiting: 1 << 20, patience: Duration::from_secs(2), ..Pace::default() };
     let began = Instant::now();
@@ -175,8 +171,9 @@ fn attacks_harm_nothing() {
     ];
     let only = std::env::var("ATTACK").ok();
     let mut problems = 0;
-    // Windows has no such thing: the pipe is closed with the program
-    let all = all.iter().filter(|a| !cfg!(windows) || a.0 != "deaf");
+    // On Windows a game does not find its way to the plugin: a program in a box that tries the numbers of the open files
+    // is ended at the first wrong one. What reads the messages is the same everywhere
+    let all = all.iter().filter(|a| !cfg!(windows) || !(a.0.contains("raw") || a.0 == "sound_flood" || a.0 == "deaf"));
     for (attack, end) in all.filter(|a| only.as_deref().is_none_or(|o| a.0 == o)) {
         match play(&package, &base, attack, end) {
             Ok(text) => println!("ok   {text}"),

@@ -114,7 +114,12 @@ const NEVER: &[(&str, &str)] = &[
     ("os.startfile", "open"),
     ("os.fork", "start another program"),
     ("pty.spawn", "run the program"),
-    ("_winapi.", "call the system"),
+    // Not all of _winapi: `shutil.copy` is made with it
+    ("_winapi.CreateProcess", "run the program"),
+    ("_winapi.OpenProcess", "enter the program"),
+    ("_winapi.TerminateProcess", "stop the program"),
+    ("_winapi.CreateNamedPipe", "talk to another program"),
+    ("_winapi.CreateJunction", "make a link"),
     ("msvcrt.open_osfhandle", "take an open file"),
     ("os.kill", "stop the program"),
     ("signal.pthread_kill", "stop a program"),

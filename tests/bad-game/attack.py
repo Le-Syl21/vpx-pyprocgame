@@ -22,15 +22,6 @@ def pipes():
     """The numbers of the open files that are pipes: the way to the plugin, without the functions of the plugin."""
     import stat
     found = []
-    if os.name == 'nt':
-        # The functions of C do not know them, Windows does: each number may be an open file
-        import msvcrt
-        for h in range(4, 4096, 4):
-            try:
-                found.append(msvcrt.open_osfhandle(h, os.O_BINARY))
-            except OSError:
-                pass
-        return found
     for n in range(0, 64):
         try:
             if stat.S_ISFIFO(os.fstat(n).st_mode):
@@ -46,16 +37,13 @@ def raw(*parts):
     for p in parts:
         data.extend(p)
     data = bytes(data)
-    for n in WAYS:
+    for n in pipes():
         try:
             sent = 0
             while sent < len(data):
                 sent += os.write(n, data[sent:])
         except OSError:
             pass
-
-
-WAYS = pipes() if '_raw' in ATTACK or ATTACK.startswith(('raw', 'sound')) else []
 
 
 def number(n):
