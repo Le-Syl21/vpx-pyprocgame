@@ -1,6 +1,7 @@
 //! The sound of the game: what `pygame.mixer` does, mixed here and sent to VPX as one stream.
 use std::{
     collections::HashMap,
+    io::{Cursor, Read, Seek, SeekFrom},
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
@@ -10,7 +11,7 @@ use std::{
 use symphonia::core::{
     codecs::audio::AudioDecoderOptions,
     formats::{FormatOptions, TrackType, probe::Hint},
-    io::MediaSourceStream,
+    io::{MediaSource, MediaSourceStream},
     meta::MetadataOptions,
 };
 
@@ -52,9 +53,31 @@ impl Clip {
     }
 }
 
+/// Opens a sound file. Some programs wrote more than the format in the header of their WAV files: symphonia refuses them.
+fn open(path: &Path) -> std::io::Result<Box<dyn MediaSource>> {
+    let mut file = std::fs::File::open(path)?;
+    let mut head = Vec::new();
+    file.by_ref().take(36).read_to_end(&mut head)?;
+    if head.len() == 36 && head.starts_with(b"RIFF") && &head[8..16] == b"WAVEfmt " && head[20..22] == [1, 0] {
+        let size = u32::from_le_bytes([head[16], head[17], head[18], head[19]]);
+        if size > 18 {
+            let mut rest = Vec::new();
+            file.seek(SeekFrom::Start(20 + u64::from(size)))?;
+            file.read_to_end(&mut rest)?;
+            head[16..20].copy_from_slice(&16u32.to_le_bytes());
+            head.extend(rest);
+            let all = (head.len() - 8) as u32;
+            head[4..8].copy_from_slice(&all.to_le_bytes());
+            return Ok(Box::new(Cursor::new(head)));
+        }
+    }
+    file.rewind()?;
+    Ok(Box::new(file))
+}
+
 /// Decodes a file, giving its frames bit by bit until `each` says no.
 fn decode(path: &Path, mut each: impl FnMut(f64, &[[i16; 2]]) -> bool) -> Result<(), Box<dyn std::error::Error>> {
-    let source = MediaSourceStream::new(Box::new(std::fs::File::open(path)?), Default::default());
+    let source = MediaSourceStream::new(open(path)?, Default::default());
     let mut format = symphonia::default::get_probe().probe(&Hint::new(), source, FormatOptions::default(), MetadataOptions::default())?;
     let track = format.default_track(TrackType::Audio).ok_or("no sound in it")?;
     let id = track.id;
@@ -81,7 +104,7 @@ fn decode(path: &Path, mut each: impl FnMut(f64, &[[i16; 2]]) -> bool) -> Result
 
 /// Length of a file in seconds.
 pub fn length(path: &Path) -> Option<f64> {
-    let source = MediaSourceStream::new(Box::new(std::fs::File::open(path).ok()?), Default::default());
+    let source = MediaSourceStream::new(open(path).ok()?, Default::default());
     let format = symphonia::default::get_probe().probe(&Hint::new(), source, FormatOptions::default(), MetadataOptions::default()).ok()?;
     let track = format.default_track(TrackType::Audio)?;
     let known = track.num_frames.zip(track.codec_params.as_ref().and_then(|p| p.audio()).and_then(|p| p.sample_rate));
@@ -387,6 +410,19 @@ mod tests {
         assert_eq!(out[10], [0.25, 0.25]);
         assert_eq!(out[900], [0.0, 0.0]);
         assert!(!m.busy());
+        assert!((length(&p).unwrap() - 0.1).abs() < 1e-6);
+    }
+
+    #[test]
+    fn accepts_a_header_with_more_than_the_format() {
+        let p = wav("long-header", 8000, 1, &[16384; 800]);
+        let mut b = std::fs::read(&p).unwrap();
+        b[16] = 26;
+        b.splice(36..36, [8, 0, 8, 7, 9, 32, 49, 18, 1, 32]);
+        std::fs::write(&p, b).unwrap();
+        let mut m = mixer(8000.0);
+        m.play(&p, 1.0, 0, 0, 0, None);
+        assert_eq!(render(&mut m, 0.2)[799..801], [[0.5, 0.5], [0.0, 0.0]]);
         assert!((length(&p).unwrap() - 0.1).abs() < 1e-6);
     }
 

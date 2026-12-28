@@ -39,7 +39,10 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: '14.0'
     steps:
       - uses: actions/checkout@v6
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4  # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
       - name: Portable Python
         run: |
           mkdir -p ../python && curl -sSfL "$PYTHON-${{ matrix.target }}-install_only_stripped.tar.gz" | tar xz -C ..
@@ -50,7 +53,6 @@ jobs:
         env:
           PYO3_PYTHON: ${{ env.PY }}
         run: |
-          rustup update stable && rustup default stable
           D=$(dirname "$PY")
           if [ "$RUNNER_OS" = Windows ]; then export PYTHONHOME="$D" PATH="$(cygpath -u "$D"):$PATH"
           else export PYTHONHOME="$(dirname "$D")" LD_LIBRARY_PATH="$D/../lib" DYLD_LIBRARY_PATH="$D/../lib"; fi

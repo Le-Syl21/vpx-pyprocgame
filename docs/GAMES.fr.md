@@ -16,7 +16,7 @@ Dans tous les cas : faites un dossier pour la table, avec la table et son fronto
 | Grand Lizard | Grand Lizard (Williams 1986) | [GrandLizard](https://github.com/kneissl/GrandLizard) |
 | Creature | Creature from the Black Lagoon (Bally 1992) | [creature](https://github.com/preble/creature) |
 | T2 | Terminator 2 (Williams 1991) | [T2Game](https://github.com/mjocean/T2Game) |
-| SkeletonProc | dans le même téléchargement : `Visual Pinball/Tables/SkeletonProc.vpx` | [SkeletonGameVisualPinball10](https://github.com/horseyhorsey/SkeletonGameVisualPinball10) |
+| SkeletonProc | dans le même téléchargement : `Visual Pinball/Tables/SkeletonProc.vpx` | [SkeletonGameVisualPinball10](https://github.com/horseyhorsey/SkeletonGameVisualPinball10), puis décompressez `assets/assets.zip` dans son dossier `assets` |
 
 La licence des sons et images de Judge Dredd les autorise pour ce jeu seulement, sans en tirer d'argent.
 

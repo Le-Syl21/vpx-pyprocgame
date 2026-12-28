@@ -48,6 +48,9 @@ def main():
                 _, repository, inside, to = GAMES[name]
                 clone(repository, folder + '-more')
                 shutil.copytree(os.path.join(folder + '-more', inside), os.path.join(folder, to), dirs_exist_ok=True)
+            assets = os.path.join(folder, 'assets', 'assets.zip')
+            if os.path.exists(assets):
+                shutil.unpack_archive(assets, os.path.dirname(assets))
             try:
                 r = subprocess.run([program, folder, plugin, '60'], env=env, capture_output=True, timeout=600)
                 text, code = (r.stdout + r.stderr).decode('utf-8', 'replace'), r.returncode

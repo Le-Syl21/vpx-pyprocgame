@@ -16,7 +16,7 @@ In every case: make a folder for the table, with the table and its backglass, an
 | Grand Lizard | Grand Lizard (Williams 1986) | [GrandLizard](https://github.com/kneissl/GrandLizard) |
 | Creature | Creature from the Black Lagoon (Bally 1992) | [creature](https://github.com/preble/creature) |
 | T2 | Terminator 2 (Williams 1991) | [T2Game](https://github.com/mjocean/T2Game) |
-| SkeletonProc | in the same download: `Visual Pinball/Tables/SkeletonProc.vpx` | [SkeletonGameVisualPinball10](https://github.com/horseyhorsey/SkeletonGameVisualPinball10) |
+| SkeletonProc | in the same download: `Visual Pinball/Tables/SkeletonProc.vpx` | [SkeletonGameVisualPinball10](https://github.com/horseyhorsey/SkeletonGameVisualPinball10), then unzip `assets/assets.zip` in its `assets` folder |
 
 The licence of the media of Judge Dredd allows them for this game only, without making money from it.
 
