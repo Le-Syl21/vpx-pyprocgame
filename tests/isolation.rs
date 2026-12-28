@@ -88,8 +88,13 @@ fn play(package: &Path, name: &str, more: Vec<(&'static str, String)>) -> Result
         left.extend(std::fs::read_dir(d).unwrap().flatten().filter(|f| f.path().is_file()).map(|f| f.file_name().to_string_lossy().into_owned()));
     }
     left.sort();
-    if left != ["aim.json", "counts.db", "game.py", "mine", "scores.old", "scores.txt"] || std::fs::read(folder.join("game.py")).unwrap() != std::fs::read("tests/bad-game/game.py").unwrap() {
+    if left != ["aim.json", "counts.db", "game.py", "mine", "open.db", "scores.old", "scores.txt"] || std::fs::read(folder.join("game.py")).unwrap() != std::fs::read("tests/bad-game/game.py").unwrap() {
         harmed.push(format!("the folder of the game holds {left:?}"));
+    }
+    let database = std::fs::read(folder.join("config/open.db")).unwrap_or_default();
+    let holds = |word: &str| database.windows(word.len()).any(|w| w == word.as_bytes());
+    if !holds("LAST WORD") || holds("NOT COMMITTED") {
+        harmed.push("a database that the game did not close is not complete".into());
     }
     if tcp.accept().is_ok() || udp.recv(&mut [0; 9]).is_ok() {
         harmed.push("it used the network".into());
@@ -119,7 +124,7 @@ fn check(name: &str, result: Result, may_do: &[&str]) {
     println!("---- {name}\n{all}");
     assert!(result.log.iter().any(|l| l.contains("THE END")), "{name}: the game did not go to its end");
     let failed: Vec<_> = result.log.iter().filter(|l| l.contains("GAME ") && !l.ends_with(": works")).collect();
-    assert!(failed.is_empty() && result.log.iter().filter(|l| l.contains("GAME ")).count() == 7, "{name}: a game must be able to do this: {failed:?}");
+    assert!(failed.is_empty() && result.log.iter().filter(|l| l.contains("GAME ")).count() == 8, "{name}: a game must be able to do this: {failed:?}");
     let done: Vec<_> = result.log.iter().filter(|l| l.contains("TRIED ") && l.contains(": DONE") && !may_do.iter().any(|m| l.contains(m))).collect();
     assert!(result.log.iter().filter(|l| l.contains("TRIED ")).count() >= 35);
     assert!(done.is_empty(), "{name}: not refused: {done:?}");

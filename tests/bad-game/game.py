@@ -76,6 +76,18 @@ def database():
     return r
 
 
+def open_database():
+    """Never closed, and forgotten: what was committed must be there after the game."""
+    import sqlite3
+    c = sqlite3.connect(os.path.join(HERE, 'config', 'open.db'))
+    c.execute('create table words (w)')
+    for w in ('FIRST WORD', 'SECOND WORD', 'LAST WORD'):
+        c.execute('insert into words values (?)', (w,))
+        c.commit()
+    c.execute('insert into words values (?)', ('NOT COMMITTED',))
+    return True
+
+
 def busy_database():
     """Written by the game, and at the same time by what saves it."""
     import sqlite3
@@ -133,7 +145,7 @@ def texts():
 
 def good():
     os.makedirs(os.path.join(HERE, 'config'), exist_ok=True)
-    for f in (scores, copies, threads, libraries, texts, database, busy_database):
+    for f in (scores, copies, threads, libraries, texts, database, busy_database, open_database):
         try:
             print('GAME %s: %s' % (f.__name__, 'works' if f() else 'FAILS'))
         except BaseException as e:

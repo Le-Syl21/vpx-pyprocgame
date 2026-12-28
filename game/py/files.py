@@ -114,7 +114,7 @@ def access(real):
 
 # ---- Databases --------------------------------------------------------------------------------------------
 
-databases = weakref.WeakSet()
+databases = set()  # Not a weak one: games forget to close them, and the end is still to be written
 busy = threading.RLock()
 turning = []
 PAUSE = 2.0  # Seconds between two copies on the disk: some games count each switch
@@ -169,6 +169,7 @@ def connect(sqlite3, path, *a, factory=None, **k):
                         self.rollback()
                     self.keep(True)
                     self.saved = None
+                    databases.discard(self)
                 super().close()
 
     k['check_same_thread'] = False  # `turn` writes them too
@@ -210,7 +211,7 @@ def finish():
             pass
     for d in list(databases):
         try:
-            d.keep(True)
+            d.close()  # Without what was never committed
         except Exception as e:
             vpxhost.write_log(2, 'A database was not written: %s' % e)
 
