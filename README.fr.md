@@ -30,6 +30,12 @@ Ici, il y a un seul dossier à copier. Le plugin contient son propre Python 3.15
    | Linux | `~/.local/share/VPinballX/10.9/plugins` |
    | macOS | `~/Library/Application Support/VPinballX/10.9/plugins` |
 
+   Sous macOS, le système refuse les fichiers venus du web qui ne sont pas signés selon les règles d'Apple. Tant que le plugin n'est pas signé, ouvrez une fois le Terminal et tapez :
+
+   ```
+   xattr -dr com.apple.quarantine ~/Library/Application\ Support/VPinballX/10.9/plugins/pyprocgame
+   ```
+
 4. Lancez une table, appuyez sur **F12** → **Plugin Settings** → **P-ROC games**, cochez **Enable**, puis quittez et relancez la table.
 
 Pas de Python à installer, pas de pilote, rien dans le registre.
